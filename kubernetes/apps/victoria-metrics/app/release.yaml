@@ -117,6 +117,8 @@ spec:
     alertmanager:
       spec:
         useStrictSecurity: true
+        # Links in notifications; served by config/alertmanager-route.yaml.
+        externalURL: https://alertmanager.${CYBERTRON_DOMAIN}
         # Mounted at /etc/vm/secrets/alertmanager-delivery/, read by the *_file fields below.
         secrets:
           - alertmanager-delivery
