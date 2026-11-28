@@ -110,6 +110,9 @@ spec:
     vmalert:
       spec:
         useStrictSecurity: true
+        # The chart builds each alert's Source link to Grafana Explore, but finds no host as we route Grafana ourselves.
+        extraArgs:
+          external.url: https://grafana.${CYBERTRON_DOMAIN}
         resources:
           requests: { cpu: 50m, memory: 128Mi }
           limits: { memory: 256Mi }
