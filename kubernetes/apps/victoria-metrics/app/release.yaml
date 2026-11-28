@@ -114,13 +114,60 @@ spec:
           requests: { cpu: 50m, memory: 128Mi }
           limits: { memory: 256Mi }
 
-    # TODO(#233): Receivers come in the alert delivery phase; until then alerts go nowhere.
     alertmanager:
       spec:
         useStrictSecurity: true
+        # Mounted at /etc/vm/secrets/alertmanager-delivery/, read by the *_file fields below.
+        secrets:
+          - alertmanager-delivery
         resources:
           requests: { cpu: 25m, memory: 64Mi }
           limits: { memory: 128Mi }
+      config:
+        route:
+          # Anything without a known severity still reaches me.
+          receiver: warning
+          group_by: [alertname, namespace]
+          group_wait: 30s
+          group_interval: 5m
+          repeat_interval: 12h
+          routes:
+            # TODO(#256): Send Watchdog to healthchecks.io instead of dropping it.
+            - matchers: [alertname=~"Watchdog|InfoInhibitor"]
+              receiver: blackhole
+            - matchers: [severity="info"]
+              receiver: blackhole
+            - matchers: [severity="critical"]
+              receiver: critical
+            - matchers: [severity="warning"]
+              receiver: warning
+        # Rules like KubePersistentVolumeFillingUp raise both levels; only the critical one is sent.
+        inhibit_rules:
+          - source_matchers: [severity="critical"]
+            target_matchers: [severity="warning"]
+            equal: [alertname, namespace, instance]
+        receivers:
+          - name: blackhole
+          - name: warning
+            pushover_configs:
+              - user_key_file: /etc/vm/secrets/alertmanager-delivery/pushover-user-key
+                token_file: /etc/vm/secrets/alertmanager-delivery/pushover-token
+                priority: "0"
+          - name: critical
+            pushover_configs:
+              # Emergency repeats every retry until acknowledged or expired; resolved notices are normal.
+              - user_key_file: /etc/vm/secrets/alertmanager-delivery/pushover-user-key
+                token_file: /etc/vm/secrets/alertmanager-delivery/pushover-token
+                priority: '{{ if eq .Status "firing" }}2{{ else }}0{{ end }}'
+                retry: 1m
+                expire: 3h
+            email_configs:
+              - to: ${ALERT_EMAIL_TO}
+                from: ${ALERT_EMAIL_FROM}
+                smarthost: ${ALERT_SMTP_HOST}
+                auth_username: ${ALERT_EMAIL_FROM}
+                auth_password_file: /etc/vm/secrets/alertmanager-delivery/smtp-password
+                send_resolved: true
 
     kube-state-metrics:
       resources:
