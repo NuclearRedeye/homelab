@@ -5,6 +5,7 @@ resources:
 - repository.yaml
 - release.yaml
 - vmagent-tls.sops.yaml
+- alertmanager-delivery.sops.yaml
 - grafana-volsync-nas.sops.yaml
 - grafana-volsync-cloud.sops.yaml
 components:

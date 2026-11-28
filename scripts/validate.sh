@@ -28,6 +28,9 @@ declare -A placeholders=(
   [JUNKION_DOMAIN]=example.net
   [QUINTESSA_DOMAIN]=example.org
   [LAN_DOMAIN]=example.lan
+  [ALERT_SMTP_HOST]=mail.example.com:587
+  [ALERT_EMAIL_FROM]=alerts@example.com
+  [ALERT_EMAIL_TO]=admin@example.com
 )
 settings=$(sed -nE 's/^[[:space:]]+([A-Z0-9_]+):.*/\1/p' settings/app/settings.sops.yaml)
 flags=$(yq -o=json '.data' settings/app/flags.yaml)
