@@ -140,6 +140,9 @@ spec:
             # TODO(#256): Send Watchdog to healthchecks.io instead of dropping it.
             - matchers: [alertname=~"Watchdog|InfoInhibitor"]
               receiver: blackhole
+            # Pushover is what failed, so this one can only go by email.
+            - matchers: [alertname="PushoverDeliveryFailed"]
+              receiver: email
             - matchers: [severity="info"]
               receiver: blackhole
             - matchers: [severity="critical"]
@@ -166,6 +169,14 @@ spec:
                 priority: '{{ if eq .Status "firing" }}2{{ else }}0{{ end }}'
                 retry: 1m
                 expire: 3h
+            email_configs:
+              - to: ${ALERT_EMAIL_TO}
+                from: ${ALERT_EMAIL_FROM}
+                smarthost: ${ALERT_SMTP_HOST}
+                auth_username: ${ALERT_EMAIL_FROM}
+                auth_password_file: /etc/vm/secrets/alertmanager-delivery/smtp-password
+                send_resolved: true
+          - name: email
             email_configs:
               - to: ${ALERT_EMAIL_TO}
                 from: ${ALERT_EMAIL_FROM}
