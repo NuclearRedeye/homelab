@@ -143,6 +143,11 @@ spec:
             # Pushover is what failed, so this one can only go by email.
             - matchers: [alertname="PushoverDeliveryFailed"]
               receiver: email
+            # Upstream duplicates of PushoverDeliveryFailed; their alerts on other integrations still go out.
+            - matchers:
+                - alertname=~"Alertmanager(Cluster)?FailedToSendAlerts"
+                - integration="pushover"
+              receiver: blackhole
             - matchers: [severity="info"]
               receiver: blackhole
             - matchers: [severity="critical"]
