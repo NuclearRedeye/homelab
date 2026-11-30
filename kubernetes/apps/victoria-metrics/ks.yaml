@@ -41,7 +41,7 @@ spec:
       VM_REF: v1.157.0
       # Must match the bundled operator's appVersion.
       # renovate: datasource=github-tags depName=VictoriaMetrics/operator
-      VM_OPERATOR_REF: v0.75.2
+      VM_OPERATOR_REF: v0.76.0
       # renovate: datasource=github-tags depName=prometheus-operator/kube-prometheus
       KUBE_PROMETHEUS_REF: v0.19.0
       # renovate: datasource=github-tags depName=dotdc/grafana-dashboards-kubernetes
