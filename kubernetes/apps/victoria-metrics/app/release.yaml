@@ -137,8 +137,14 @@ spec:
           group_interval: 5m
           repeat_interval: 12h
           routes:
-            # TODO(#256): Send Watchdog to healthchecks.io instead of dropping it.
-            - matchers: [alertname=~"Watchdog|InfoInhibitor"]
+            # Always firing; healthchecks.io alerts me if these pings stop (TEL-012).
+            # It expects one every 5 minutes, with 10 minutes' grace.
+            - matchers: [alertname="Watchdog"]
+              receiver: healthchecks
+              group_wait: 0s
+              group_interval: 1m
+              repeat_interval: 5m
+            - matchers: [alertname="InfoInhibitor"]
               receiver: blackhole
             # Pushover is what failed, so this one can only go by email.
             - matchers: [alertname="PushoverDeliveryFailed"]
@@ -161,6 +167,11 @@ spec:
             equal: [alertname, namespace, instance]
         receivers:
           - name: blackhole
+          - name: healthchecks
+            webhook_configs:
+              - url_file: /etc/vm/secrets/alertmanager-delivery/healthchecks-url
+                # A resolved notice is still a ping, so it would hide Watchdog stopping.
+                send_resolved: false
           - name: warning
             pushover_configs:
               - user_key_file: /etc/vm/secrets/alertmanager-delivery/pushover-user-key

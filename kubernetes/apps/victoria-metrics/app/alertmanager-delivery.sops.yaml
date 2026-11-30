@@ -7,6 +7,7 @@ stringData:
     pushover-token: ENC[AES256_GCM,data:wdW7DPkASFUlGw69iDZO9A4u5ut9p2pYMS/hb+CQ,iv:v+iacIvNekEBBDeWmnzWQuGNHrzA8VDAk23D3M9EJXU=,tag:zXZzic3KoxgI2/BWcGDf1A==,type:str]
     pushover-user-key: ENC[AES256_GCM,data:sxTnGmODtW/SK1jQrksj8JYV7yKc0krSkisyNr0E,iv:g4Lct5SxFA9YhM9GE9o9yUMc4Gy065WkW3Y777Y1RHw=,tag:MK8Dwi9uf3lR3DbGPHSCSg==,type:str]
     smtp-password: ENC[AES256_GCM,data:HvTmxogYyzB4b9VW+Nc=,iv:jfuqhQSTBv8ckBCOvdMyFBllncBbpajsc8ECD7B5luY=,tag:yZ1qyJY0opyAUWf8kebdcw==,type:str]
+    healthchecks-url: ENC[AES256_GCM,data:/FmTgGGtrm7dIGA8r2QnTaoBDEGkskGXOGj6A7HLMa+LjVlDrjiwwJ6lBP0hWOO/r1HrFTm8CYg=,iv:b/9Y7lv0qnaHcTw11fQJ/HTQW8O9s3wqoTU1WnF/hYE=,tag:VGhjII0fnViZSybYZRqDng==,type:str]
 sops:
     age:
         - enc: |
@@ -28,6 +29,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age13e4686a0ynep9aml33c058nyxxjq3grhewa46cw5432neh0yaq4s9rgxlq
     encrypted_regex: ^(data|stringData)$
-    lastmodified: "2026-11-28T16:34:40Z"
-    mac: ENC[AES256_GCM,data:7xfUV39gplZv/U/6RnSyjquXRcYCbm88DltTLhkEo1IxJX7+2tb+cl8CuJXxGOXphpKpPfslTgjeYOiYquz9exYP912k6r9uG/Cy1Pnbd+TO/Jlrlf1Q/DYKAijAkZ4DHd3q3hAtTjbyUMxRTsSCyoRmIjieCTrcCFozYf5ijI4=,iv:GpW0IbpRBmYlNYKRR5Ul8CSJAql9updzZaR3Wau/FlY=,tag:q0M0fDtT66ziU2/4ZV8kQw==,type:str]
+    lastmodified: "2026-11-30T20:45:08Z"
+    mac: ENC[AES256_GCM,data:9/C1udCKNy4WuIhN5g/DJe+yOvL/w/Kx8Twk93LBqWzjLqIoBzKQmtvsz1HTeZH+CnahsI64lOg+VdScGjOXoZqB1mvCpZbAJ5/9ARMF347Pp9iil3Z67jcrMpPzzv5+JwhBuPJ4bLHPCSwABFm5EiK4PSHCe3bK54Ac6xMcMP0=,iv:UEF507YzBr8FsPyLznI0UZpINRnFeJ7yNstyRVnn2BM=,tag:EWpCWNYm0vPZZlU5g+yavw==,type:str]
     version: 3.13.3
