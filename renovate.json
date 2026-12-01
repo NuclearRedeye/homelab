@@ -57,9 +57,9 @@
       "automerge": false
     },
     {
-      "description": "VM_REF and VM_OPERATOR_REF in its ks.yaml must match the chart's appVersions. Their tags land before the chart ships them, so Renovate doesn't track them; validate.sh fails a chart bump that moves them and names the value to set.",
+      "description": "VM_REF, VM_OPERATOR_REF and VL_REF in its ks.yaml must match the versions the chart runs. Their tags land before the chart ships them, so Renovate doesn't track them; validate.sh fails a chart bump that moves them and names the value to set.",
       "matchPackageNames": ["ghcr.io/victoriametrics/helm-charts/victoria-metrics-k8s-stack"],
-      "prBodyNotes": ["If the VictoriaMetrics ref check fails, set `VM_REF` or `VM_OPERATOR_REF` in `kubernetes/apps/victoria-metrics/ks.yaml` to the version the error names, on this PR."],
+      "prBodyNotes": ["If the VictoriaMetrics ref check fails, set `VM_REF`, `VM_OPERATOR_REF` or `VL_REF` in `kubernetes/apps/victoria-metrics/ks.yaml` to the version the error names, on this PR."],
       "automerge": false
     },
     {
