@@ -80,6 +80,15 @@ spec:
         requests: { cpu: 50m, memory: 128Mi }
         limits: { memory: 256Mi }
 
+    # vmalert's datasource proxy, which the chart adds once vlsingle is on.
+    internal:
+      vmauth:
+        spec:
+          useStrictSecurity: true
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { memory: 128Mi }
+
     vmsingle:
       spec:
         retentionPeriod: 90d
