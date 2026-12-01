@@ -43,9 +43,11 @@ helm pull "$(yq '.spec.url' "$vm/app/repository.yaml")" --version "$(yq '.spec.r
 chart="$schemas/vm-chart/victoria-metrics-k8s-stack"
 refs=$(yq 'select(.metadata.name == "victoria-metrics") | .spec.postBuild.substitute' "$vm/ks.yaml")
 version=$(yq '.version' "$chart/Chart.yaml")
-for check in "VM_REF $chart/Chart.yaml" "VM_OPERATOR_REF $chart/charts/victoria-metrics-operator/Chart.yaml"; do
-  read -r var file <<<"$check"
-  want=$(yq '.appVersion' "$file") got=$(yq ".$var" <<<"$refs")
+for check in "VM_REF $chart/Chart.yaml .appVersion" \
+  "VM_OPERATOR_REF $chart/charts/victoria-metrics-operator/Chart.yaml .appVersion" \
+  "VL_REF $chart/values.yaml .global.versions.logs"; do
+  read -r var file path <<<"$check"
+  want=$(yq "$path" "$file") got=$(yq ".$var" <<<"$refs")
   [[ $got == "$want" ]] && continue
   # Renovate bumps only the chart, so a chart bump that moves an appVersion lands here.
   message="Chart $version runs $want, but $var is $got. Set $var: $want in this PR; Renovate doesn't bump it."

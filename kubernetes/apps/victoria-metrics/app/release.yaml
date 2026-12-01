@@ -97,6 +97,26 @@ spec:
           requests: { cpu: 250m, memory: 1Gi }
           limits: { memory: 2Gi }
 
+    vlsingle:
+      enabled: true
+      spec:
+        retentionPeriod: 30d
+        # Drops the oldest days first; the volume leaves room above it for merges.
+        retentionMaxDiskSpaceUsageBytes: 15GiB
+        useStrictSecurity: true
+        storage:
+          storageClassName: linstor-replicated
+          resources:
+            requests:
+              storage: 20Gi
+        # History is rebuilt by collecting again; see docs/requirements/telemetry.md.
+        storageMetadata:
+          annotations:
+            homelab/backup: "false"
+        resources:
+          requests: { cpu: 50m, memory: 128Mi }
+          limits: { memory: 512Mi }
+
     vmagent:
       spec:
         useStrictSecurity: true
@@ -272,6 +292,8 @@ spec:
           url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${VM_REF}/dashboards/vmalert.json
         victoriametrics-operator:
           url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${VM_REF}/dashboards/operator.json
+        victorialogs-single-node:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/${VL_REF}/dashboards/victorialogs.json
         kubernetes-views-global:
           url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/${K8S_DASHBOARDS_REF}/dashboards/k8s-views-global.json
         kubernetes-views-namespaces:
@@ -321,3 +343,7 @@ spec:
           url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${VM_REF}/deployment/docker/rules/alerts-single-node.yml
         vmoperator:
           url: https://raw.githubusercontent.com/VictoriaMetrics/operator/${VM_OPERATOR_REF}/config/alerting/vmoperator-rules.yaml
+        vlhealth:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/${VL_REF}/deployment/docker/rules/alerts-health.yml
+        victorialogs:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/${VL_REF}/deployment/docker/rules/alerts-vlogs.yml

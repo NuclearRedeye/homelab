@@ -41,6 +41,8 @@ spec:
       VM_REF: v1.157.0
       # Must match the bundled operator's appVersion.
       VM_OPERATOR_REF: v0.75.2
+      # Must match the chart's global.versions.logs.
+      VL_REF: v1.54.0
       # renovate: datasource=github-tags depName=prometheus-operator/kube-prometheus
       KUBE_PROMETHEUS_REF: v0.19.0
       # renovate: datasource=github-tags depName=dotdc/grafana-dashboards-kubernetes
