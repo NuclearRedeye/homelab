@@ -248,6 +248,9 @@ spec:
       # Runs as root, so restricted rejects it; fsGroup gives Grafana the volume instead.
       initChownData:
         enabled: false
+      # The chart adds the VictoriaLogs datasource only once this plugin is listed.
+      plugins:
+        - victoriametrics-logs-datasource@${VL_DATASOURCE_VERSION}
       # Only Traefik can reach it (config/grafana-network-policy.yaml), so nothing else scrapes it.
       vmScrape:
         enabled: false

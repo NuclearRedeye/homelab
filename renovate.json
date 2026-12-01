@@ -63,6 +63,13 @@
       "automerge": false
     },
     {
+      "description": "Each datasource plugin release can require a newer VictoriaLogs than the chart runs. Grafana wants the version without its v.",
+      "matchPackageNames": ["VictoriaMetrics/victorialogs-datasource"],
+      "extractVersion": "^v(?<version>.+)$",
+      "prBodyNotes": ["Check the plugin's [VictoriaLogs compatibility](https://github.com/VictoriaMetrics/victorialogs-datasource#victorialogs-compatibility) table; it may need a newer VictoriaLogs than the chart runs (`VL_REF`)."],
+      "automerge": false
+    },
+    {
       "description": "Pi-hole tags are calver (2026.07.2); strict semver rejects the leading zero in the month.",
       "matchPackageNames": ["pihole/pihole"],
       "versioning": "loose"
