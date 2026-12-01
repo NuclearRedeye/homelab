@@ -122,9 +122,10 @@ spec:
         storageMetadata:
           annotations:
             homelab/backup: "false"
+        # 512Mi was OOMKilled taking the nodes' log backlog when vlagent started (#272).
         resources:
-          requests: { cpu: 50m, memory: 128Mi }
-          limits: { memory: 512Mi }
+          requests: { cpu: 50m, memory: 256Mi }
+          limits: { memory: 1Gi }
 
     vmagent:
       spec:
