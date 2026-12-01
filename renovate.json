@@ -32,6 +32,14 @@
     }
   ],
 
+  "customDatasources": {
+    "grafana-plugins": {
+      "description": "Grafana installs plugins from the Grafana.com catalog, which can lag the plugin's GitHub releases by weeks.",
+      "defaultRegistryUrlTemplate": "https://grafana.com/api/plugins/{{packageName}}/versions",
+      "transformTemplates": ["{\"releases\": [items.{\"version\": version, \"releaseTimestamp\": createdAt}]}"]
+    }
+  },
+
   "lockFileMaintenance": {
     "description": "Refreshes flake.lock. nixpkgs tracks nixos-26.05, so these are security backports, and the closure build in CI is a strong signal for them. Merged by hand for now, until the review pattern is established. The schedule override is required: the preset carries a built-in 'before 4am on monday' that otherwise silently suppresses the PR.",
     "enabled": true,
@@ -63,9 +71,8 @@
       "automerge": false
     },
     {
-      "description": "Each datasource plugin release can require a newer VictoriaLogs than the chart runs. Grafana wants the version without its v.",
-      "matchPackageNames": ["VictoriaMetrics/victorialogs-datasource"],
-      "extractVersion": "^v(?<version>.+)$",
+      "description": "Each datasource plugin release can require a newer VictoriaLogs than the chart runs.",
+      "matchPackageNames": ["victoriametrics-logs-datasource"],
       "prBodyNotes": ["Check the plugin's [VictoriaLogs compatibility](https://github.com/VictoriaMetrics/victorialogs-datasource#victorialogs-compatibility) table; it may need a newer VictoriaLogs than the chart runs (`VL_REF`)."],
       "automerge": false
     },
