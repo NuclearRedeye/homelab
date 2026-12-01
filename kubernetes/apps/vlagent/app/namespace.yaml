@@ -1,0 +1,10 @@
+# Reading pod logs needs hostPath, which restricted and baseline refuse.
+# Kept apart from victoria-metrics so that namespace stays restricted.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vlagent
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/audit: privileged
+    pod-security.kubernetes.io/warn: privileged

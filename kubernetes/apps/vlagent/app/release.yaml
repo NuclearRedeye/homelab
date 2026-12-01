@@ -1,0 +1,68 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vlagent
+  namespace: vlagent
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: victoria-logs-collector
+  # TODO(#233): Resize from measured use in the measure phase.
+  values:
+    fullnameOverride: vlagent
+
+    remoteWrite:
+    - url: http://vlsingle-victoria-metrics.victoria-metrics.svc:9428
+
+    collector:
+      # Opt-out (TEL-008): annotate a pod homelab/logs=false.
+      excludeFilter: kubernetes.pod_annotations.homelab/logs:=false
+
+    # The chart mounts all of /var/lib by default, which holds k3s's secrets.
+    # On containerd, /var/log/containers links into /var/log/pods; nothing else is read.
+    defaultVolumes:
+    - name: containers
+      hostPath:
+        path: /var/log/containers
+    - name: pods
+      hostPath:
+        path: /var/log/pods
+    defaultVolumeMounts:
+    - name: containers
+      mountPath: /var/log/containers
+      readOnly: true
+    - name: pods
+      mountPath: /var/log/pods
+      readOnly: true
+
+    # Read checkpoints stay on the node, so restarts resume without gaps or resends.
+    extraArgs:
+      tmpDataPath: /var/lib/vlagent
+    persistence:
+      volume:
+        hostPath:
+          path: /var/lib/vlagent
+          type: DirectoryOrCreate
+
+    # Root only to own-read the root-owned log files; no capabilities.
+    podSecurityContext:
+      enabled: true
+      runAsUser: 0
+      runAsGroup: 0
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      enabled: true
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: [ALL]
+
+    # Every node, whatever its taints, or its pods' logs go missing.
+    tolerations:
+    - operator: Exists
+
+    resources:
+      requests: { cpu: 25m, memory: 64Mi }
+      limits: { memory: 256Mi }

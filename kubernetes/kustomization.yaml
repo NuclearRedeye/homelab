@@ -14,4 +14,5 @@ resources:
 - apps/snapshot-crds/ks.yaml
 - apps/traefik/ks.yaml
 - apps/victoria-metrics/ks.yaml
+- apps/vlagent/ks.yaml
 - apps/volsync/ks.yaml
