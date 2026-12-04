@@ -1,0 +1,34 @@
+# Hosts serve smartctl_exporter over the same mTLS as node-exporter
+# (nixos/modules/smartctl-exporter.nix).
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMStaticScrape
+metadata:
+  name: smartctl
+  namespace: victoria-metrics
+spec:
+  jobName: smartctl
+  targetEndpoints:
+  - targets:
+    - grimlock.${LAN_DOMAIN}:9633
+    - slag.${LAN_DOMAIN}:9633
+    - snarl.${LAN_DOMAIN}:9633
+    - swoop.${LAN_DOMAIN}:9633
+    scheme: https
+    tlsConfig:
+      ca:
+        secret:
+          name: vmagent-tls
+          key: ca.crt
+      cert:
+        secret:
+          name: vmagent-tls
+          key: tls.crt
+      keySecret:
+        name: vmagent-tls
+        key: tls.key
+    relabelConfigs:
+    # The short hostname, so dashboards don't show the LAN domain
+    - sourceLabels: [__address__]
+      regex: '([^.]+)\..*'
+      targetLabel: instance
+      replacement: $1
