@@ -80,6 +80,15 @@ spec:
         requests: { cpu: 50m, memory: 128Mi }
         limits: { memory: 256Mi }
 
+    # vmalert's datasource proxy, which the chart adds once vlsingle is on.
+    internal:
+      vmauth:
+        spec:
+          useStrictSecurity: true
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { memory: 128Mi }
+
     vmsingle:
       spec:
         retentionPeriod: 90d
@@ -96,6 +105,27 @@ spec:
         resources:
           requests: { cpu: 250m, memory: 1Gi }
           limits: { memory: 2Gi }
+
+    vlsingle:
+      enabled: true
+      spec:
+        retentionPeriod: 30d
+        # Drops the oldest days first; the volume leaves room above it for merges.
+        retentionMaxDiskSpaceUsageBytes: 15GiB
+        useStrictSecurity: true
+        storage:
+          storageClassName: linstor-replicated
+          resources:
+            requests:
+              storage: 20Gi
+        # History is rebuilt by collecting again; see docs/requirements/telemetry.md.
+        storageMetadata:
+          annotations:
+            homelab/backup: "false"
+        # 512Mi was OOMKilled taking the nodes' log backlog when vlagent started (#272).
+        resources:
+          requests: { cpu: 50m, memory: 256Mi }
+          limits: { memory: 1Gi }
 
     vmagent:
       spec:
@@ -137,8 +167,14 @@ spec:
           group_interval: 5m
           repeat_interval: 12h
           routes:
-            # TODO(#256): Send Watchdog to healthchecks.io instead of dropping it.
-            - matchers: [alertname=~"Watchdog|InfoInhibitor"]
+            # Always firing; healthchecks.io alerts me if these pings stop (TEL-012).
+            # It expects one every 5 minutes, with 10 minutes' grace.
+            - matchers: [alertname="Watchdog"]
+              receiver: healthchecks
+              group_wait: 0s
+              group_interval: 1m
+              repeat_interval: 5m
+            - matchers: [alertname="InfoInhibitor"]
               receiver: blackhole
             # Pushover is what failed, so this one can only go by email.
             - matchers: [alertname="PushoverDeliveryFailed"]
@@ -161,6 +197,11 @@ spec:
             equal: [alertname, namespace, instance]
         receivers:
           - name: blackhole
+          - name: healthchecks
+            webhook_configs:
+              - url_file: /etc/vm/secrets/alertmanager-delivery/healthchecks-url
+                # A resolved notice is still a ping, so it would hide Watchdog stopping.
+                send_resolved: false
           - name: warning
             pushover_configs:
               - user_key_file: /etc/vm/secrets/alertmanager-delivery/pushover-user-key
@@ -208,6 +249,9 @@ spec:
       # Runs as root, so restricted rejects it; fsGroup gives Grafana the volume instead.
       initChownData:
         enabled: false
+      # The chart adds the VictoriaLogs datasource only once this plugin is listed.
+      plugins:
+        - victoriametrics-logs-datasource@${VL_DATASOURCE_VERSION}
       # Only Traefik can reach it (config/grafana-network-policy.yaml), so nothing else scrapes it.
       vmScrape:
         enabled: false
@@ -261,6 +305,8 @@ spec:
           url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${VM_REF}/dashboards/vmalert.json
         victoriametrics-operator:
           url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${VM_REF}/dashboards/operator.json
+        victorialogs-single-node:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/${VL_REF}/dashboards/victorialogs.json
         kubernetes-views-global:
           url: https://raw.githubusercontent.com/dotdc/grafana-dashboards-kubernetes/${K8S_DASHBOARDS_REF}/dashboards/k8s-views-global.json
         kubernetes-views-namespaces:
@@ -310,3 +356,7 @@ spec:
           url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaMetrics/${VM_REF}/deployment/docker/rules/alerts-single-node.yml
         vmoperator:
           url: https://raw.githubusercontent.com/VictoriaMetrics/operator/${VM_OPERATOR_REF}/config/alerting/vmoperator-rules.yaml
+        vlhealth:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/${VL_REF}/deployment/docker/rules/alerts-health.yml
+        victorialogs:
+          url: https://raw.githubusercontent.com/VictoriaMetrics/VictoriaLogs/${VL_REF}/deployment/docker/rules/alerts-vlogs.yml

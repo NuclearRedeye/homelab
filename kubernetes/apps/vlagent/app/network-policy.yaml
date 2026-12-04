@@ -1,0 +1,10 @@
+# vlagent only sends; nothing needs to reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-ingress
+  namespace: vlagent
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress

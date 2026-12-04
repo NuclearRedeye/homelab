@@ -95,7 +95,15 @@ jobs:
             experimental-features = nix-command flakes
 
       - name: Validate kubernetes/
-        run: nix develop -c scripts/validate.sh
+        # GitHub release assets (MetalLB, kube-vip) sometimes answer 618 jwt:expired; retry those only (#275).
+        run: |
+          log="$RUNNER_TEMP/validate.log"
+          for attempt in 1 2 3; do
+            nix develop -c scripts/validate.sh 2>&1 | tee "$log" && exit 0
+            grep -q 'failed to fetch' "$log" || exit 1
+            echo "::warning::Chart download failed on attempt $attempt of 3"
+          done
+          exit 1
 
   shellcheck:
     runs-on: ubuntu-latest

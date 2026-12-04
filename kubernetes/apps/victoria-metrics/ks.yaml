@@ -37,11 +37,14 @@ spec:
       # The sync job fetches dashboards and rules from these repos at install and upgrade,
       # so each is pinned here rather than tracking upstream master.
       # Must match the chart's appVersion: VM's rules and dashboards follow its metrics.
-      # renovate: datasource=github-tags depName=VictoriaMetrics/VictoriaMetrics
+      # Not bumped by Renovate, as tags land before the chart; validate.sh says when to change it.
       VM_REF: v1.157.0
       # Must match the bundled operator's appVersion.
-      # renovate: datasource=github-tags depName=VictoriaMetrics/operator
       VM_OPERATOR_REF: v0.75.2
+      # Must match the chart's global.versions.logs.
+      VL_REF: v1.54.0
+      # renovate: datasource=custom.grafana-plugins depName=victoriametrics-logs-datasource
+      VL_DATASOURCE_VERSION: 0.34.0
       # renovate: datasource=github-tags depName=prometheus-operator/kube-prometheus
       KUBE_PROMETHEUS_REF: v0.19.0
       # renovate: datasource=github-tags depName=dotdc/grafana-dashboards-kubernetes

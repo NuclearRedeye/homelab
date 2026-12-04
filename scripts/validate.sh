@@ -42,10 +42,20 @@ helm pull "$(yq '.spec.url' "$vm/app/repository.yaml")" --version "$(yq '.spec.r
   --untar --untardir "$schemas/vm-chart"
 chart="$schemas/vm-chart/victoria-metrics-k8s-stack"
 refs=$(yq 'select(.metadata.name == "victoria-metrics") | .spec.postBuild.substitute' "$vm/ks.yaml")
-for check in "VM_REF $chart/Chart.yaml" "VM_OPERATOR_REF $chart/charts/victoria-metrics-operator/Chart.yaml"; do
-  read -r var file <<<"$check"
-  want=$(yq '.appVersion' "$file") got=$(yq ".$var" <<<"$refs")
-  [[ $got == "$want" ]] || { echo "$vm/ks.yaml: $var is $got, but the chart runs $want" >&2; exit 1; }
+version=$(yq '.version' "$chart/Chart.yaml")
+for check in "VM_REF $chart/Chart.yaml .appVersion" \
+  "VM_OPERATOR_REF $chart/charts/victoria-metrics-operator/Chart.yaml .appVersion" \
+  "VL_REF $chart/values.yaml .global.versions.logs"; do
+  read -r var file path <<<"$check"
+  want=$(yq "$path" "$file") got=$(yq ".$var" <<<"$refs")
+  [[ $got == "$want" ]] && continue
+  # Renovate bumps only the chart, so a chart bump that moves an appVersion lands here.
+  message="Chart $version runs $want, but $var is $got. Set $var: $want in this PR; Renovate doesn't bump it."
+  echo "$vm/ks.yaml: $message" >&2
+  if [[ -n ${GITHUB_ACTIONS:-} ]]; then
+    echo "::error file=kubernetes/$vm/ks.yaml,line=$(grep -n "^ *$var:" "$vm/ks.yaml" | cut -d: -f1)::$message"
+  fi
+  exit 1
 done
 
 # Schemas for other custom resources, built from the CRDs we deploy (#178).
