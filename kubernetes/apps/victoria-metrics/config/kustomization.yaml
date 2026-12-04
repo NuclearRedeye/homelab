@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: victoria-metrics
 resources:
 - node-exporter-scrape.yaml
+- smartctl-scrape.yaml
 - alert-delivery-rules.yaml
 - grafana-network-policy.yaml
 - grafana-route.yaml
