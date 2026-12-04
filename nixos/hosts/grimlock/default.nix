@@ -1,6 +1,6 @@
 { config, lib, pkgs, ... }:
 {
-  imports = [ ./disko.nix ../../modules/base.nix ../../modules/pihole.nix ];
+  imports = [ ./disko.nix ../../modules/base.nix ../../modules/pihole.nix ../../modules/node-exporter.nix ];
 
   networking.hostName = "grimlock";
   networking.useDHCP = lib.mkDefault true;
