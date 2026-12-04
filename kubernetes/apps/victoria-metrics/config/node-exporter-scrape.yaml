@@ -10,6 +10,7 @@ spec:
   jobName: node-exporter
   targetEndpoints:
   - targets:
+    - grimlock.${LAN_DOMAIN}:9100
     - slag.${LAN_DOMAIN}:9100
     - snarl.${LAN_DOMAIN}:9100
     - swoop.${LAN_DOMAIN}:9100
