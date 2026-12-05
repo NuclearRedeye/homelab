@@ -1,6 +1,6 @@
 { config, lib, pkgs, ... }:
 {
-  imports = [ ./disko.nix ../../modules/base.nix ../../modules/k3s.nix ../../modules/drbd.nix ../../modules/node-exporter.nix ../../modules/smartctl-exporter.nix ];
+  imports = [ ./disko.nix ../../modules/base.nix ../../modules/k3s.nix ../../modules/drbd.nix ../../modules/node-exporter.nix ../../modules/smartctl-exporter.nix ../../modules/journal-upload.nix ];
 
   networking.hostName = "slag";
   networking.useDHCP = lib.mkDefault true;
