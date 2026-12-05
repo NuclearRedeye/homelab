@@ -24,6 +24,7 @@ declare -A placeholders=(
   [METALLB_POOL]=192.168.0.1/16
   [TRAEFIK_IP]=192.168.0.1
   [API_VIP]=192.168.0.2
+  [LOG_INGEST_IP]=192.168.0.3
   [CYBERTRON_DOMAIN]=example.com
   [JUNKION_DOMAIN]=example.net
   [QUINTESSA_DOMAIN]=example.org

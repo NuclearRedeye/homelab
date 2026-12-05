@@ -6,6 +6,7 @@ metadata:
 stringData:
     METALLB_POOL: ENC[AES256_GCM,data:HeChzT1OwB/idTk9ijREvQ==,iv:JXgVUmdtS6X2W+Cxuk4vAdqr5w4R/bfsx0eaeoXqLbI=,tag:226AAKglUdU3DdL8o2IU+w==,type:str]
     TRAEFIK_IP: ENC[AES256_GCM,data:PRxCAT1N4WyTQrElCg==,iv:lC6LZWxXjPZl1pWOT9iA6RtIQFLt9QWAUYi4so4otHU=,tag:V+X3nTgiG1Lwm1f5DqEXKw==,type:str]
+    LOG_INGEST_IP: ENC[AES256_GCM,data:ESbaQlqe+zX8nY5fbA==,iv:frgglWkAnPHb4vsUO9v2qdxVbCO+/PWhAm2R23TWKVk=,tag:DH1/kW0Un+yK36+zSKrtPw==,type:str]
     CYBERTRON_DOMAIN: ENC[AES256_GCM,data:osszSngy6ivPf4qg3TY=,iv:xSfeh87RIe+MY7bDqaxkPlEAlXAOinln++5Ep1mrib0=,tag:5YHc8YsTKpZj6jRWBPhhKg==,type:str]
     JUNKION_DOMAIN: ENC[AES256_GCM,data:Fiwv086mFPBe,iv:qowOjPV8cNq7Y6nlJjJPES4xeljp08VWJ14frEmmp6I=,tag:1h/R4nz9mSRhyhMHCLHDyA==,type:str]
     QUINTESSA_DOMAIN: ENC[AES256_GCM,data:gzuLzqcWD9emVZyf,iv:d+qIpQpcKzsY9PYnNMTKgH2OTqGG1irRT4G+r4s+gic=,tag:IkYZRizQOwL6GVsMXvorww==,type:str]
@@ -35,6 +36,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age13e4686a0ynep9aml33c058nyxxjq3grhewa46cw5432neh0yaq4s9rgxlq
     encrypted_regex: ^(data|stringData)$
-    lastmodified: "2026-11-28T16:30:09Z"
-    mac: ENC[AES256_GCM,data:qWTlBpjm26H1L4DQwpSr7KfC6TlaQvZeWxAMB3MELrQ/WZPEx6yzDgnmABSiu+mwCgGGNSe6WG+T1OyLv4C5CkdWwA2OMxZBMBJ41JbIMd65QkDVf2+n41mShpTxWYjwgEEBmIgt9wpmrHU4ZIzovbVC/lyawMrg5OBpjRP8bA8=,iv:g/FsV9Qrcg3GgkgitnPaeK25fgy/KduLnWNa1W4RLuI=,tag:w50+2ftXVQfhdk4Wnr7KZg==,type:str]
+    lastmodified: "2026-12-05T10:45:30Z"
+    mac: ENC[AES256_GCM,data:DnydRc80WugNmKlKP8TUZ7QyIZ5TTtGbpOV9g18Cr/Lykw+8jdsNpnNtZ9+hfvJcmQtjiiv6BwYa8dr2zuV/Coh04gxCijrtt8FzkyS25D9G4yz/Cb2HIPbkmLjdrh8u4Pux65dZIQ0RBm33A/ECbk139uVmLR4yB/48elxL+sc=,iv:V/gR08rc99yow1bGrt6p6n9exNTpFH7mQzRw76lWH3A=,tag:iuDNQWTLOXuNyPTGcQxnCw==,type:str]
     version: 3.13.3
