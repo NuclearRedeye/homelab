@@ -1,0 +1,46 @@
+# The LAN's write-only way into VictoriaLogs: hosts push their journals here, and
+# nothing can read logs through it. No auth or TLS; see #288.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMAuth
+metadata:
+  name: logs-ingest
+  namespace: victoria-metrics
+spec:
+  useStrictSecurity: true
+  # Keeps /metrics and /-/reload off the port the LAN reaches
+  internalListenPort: "8426"
+  unauthorizedUserAccessSpec:
+    targetRefs:
+    - crd:
+        kind: VLSingle
+        name: victoria-metrics
+        namespace: victoria-metrics
+      paths:
+      - /insert/journald/.*
+  resources:
+    requests: { cpu: 25m, memory: 32Mi }
+    limits: { memory: 128Mi }
+---
+# Separate from the operator's Service, which also carries the internal port.
+apiVersion: v1
+kind: Service
+metadata:
+  name: logs-ingest
+  namespace: victoria-metrics
+  annotations:
+    metallb.io/loadBalancerIPs: ${LOG_INGEST_IP}
+    # Router syslog will share the address
+    metallb.io/allow-shared-ip: logs-ingest
+spec:
+  type: LoadBalancer
+  # Keeps senders' addresses, so a NetworkPolicy can filter on them later
+  externalTrafficPolicy: Local
+  selector:
+    app.kubernetes.io/name: vmauth
+    app.kubernetes.io/instance: logs-ingest
+  ports:
+  # VictoriaLogs' own port, so senders use its documented URLs
+  - name: http
+    port: 9428
+    targetPort: 8427
+    protocol: TCP

@@ -4,6 +4,7 @@ namespace: victoria-metrics
 resources:
 - node-exporter-scrape.yaml
 - smartctl-scrape.yaml
+- logs-ingest.yaml
 - alert-delivery-rules.yaml
 - grafana-network-policy.yaml
 - grafana-route.yaml
