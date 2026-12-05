@@ -24,6 +24,8 @@
   services.journald.extraConfig = ''
     SystemMaxUse=1G
     MaxRetentionSec=7day
+    # Daily archives, so retention drops a day at a time, not the whole file (#294)
+    MaxFileSec=1day
   '';
 
   # Admin user: key-only login, no password
