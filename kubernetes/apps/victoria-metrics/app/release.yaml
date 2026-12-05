@@ -113,6 +113,10 @@ spec:
         # Drops the oldest days first; the volume leaves room above it for merges.
         retentionMaxDiskSpaceUsageBytes: 15GiB
         useStrictSecurity: true
+        # The router's syslog (RFC 3164); the LAN reaches it through config/syslog.yaml.
+        syslogSpec:
+          udpListeners:
+          - listenPort: 5514
         storage:
           storageClassName: linstor-replicated
           resources:

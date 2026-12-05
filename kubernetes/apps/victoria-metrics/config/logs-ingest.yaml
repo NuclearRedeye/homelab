@@ -29,8 +29,6 @@ metadata:
   namespace: victoria-metrics
   annotations:
     metallb.io/loadBalancerIPs: ${LOG_INGEST_IP}
-    # Router syslog will share the address
-    metallb.io/allow-shared-ip: logs-ingest
 spec:
   type: LoadBalancer
   # Keeps senders' addresses, so a NetworkPolicy can filter on them later
