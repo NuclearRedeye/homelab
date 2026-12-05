@@ -5,6 +5,7 @@ resources:
 - node-exporter-scrape.yaml
 - smartctl-scrape.yaml
 - logs-ingest.yaml
+- syslog.yaml
 - alert-delivery-rules.yaml
 - grafana-network-policy.yaml
 - grafana-route.yaml
