@@ -44,6 +44,16 @@ creation_rules:
           - *admin
           - *slag
 
+  # Telemetry settings every host needs; nothing here grants access.
+  - path_regex: ^secrets/telemetry\.yaml$
+    key_groups:
+      - age:
+          - *admin
+          - *grimlock
+          - *snarl
+          - *swoop
+          - *slag
+
   # The offline telemetry CA's key; only an admin issues certificates.
   - path_regex: ^secrets/telemetry-ca\.yaml$
     key_groups:
