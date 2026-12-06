@@ -1,0 +1,44 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: snmp-exporter
+  namespace: snmp-exporter
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: prometheus-snmp-exporter
+  # TODO(#233): Resize from measured use in the measure phase.
+  values:
+    fullnameOverride: snmp-exporter
+
+    # Stock modules from the image, plus the v3 auths from the Secret.
+    extraArgs:
+    - --config.file=/etc/snmp_exporter/snmp.yml
+    - --config.file=/etc/snmp_exporter/auths/auths.yml
+    extraSecretMounts:
+    - name: auths
+      mountPath: /etc/snmp_exporter/auths
+      secretName: snmp-exporter-auths
+      readOnly: true
+      defaultMode: 0440
+
+    # The exporter never calls the Kubernetes API; the chart's Role only reads endpoints.
+    rbac:
+      create: false
+
+    securityContext:
+      fsGroup: 1000
+      seccompProfile:
+        type: RuntimeDefault
+    containerSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      readOnlyRootFilesystem: true
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: [ALL]
+
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { memory: 128Mi }

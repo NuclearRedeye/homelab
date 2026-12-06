@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    name: snmp-exporter-auths
+    namespace: snmp-exporter
+stringData:
+    auths.yml: ENC[AES256_GCM,data:P0fpcOxMlzFvoqYXRXlm8gOHHINQ9SuhXRyGlOPLPiHL8VNXKUjstkXQrhHbZmAHTATy8gjVVOAdcDgAxzTZIWm4VrxjbGgxCYzYV5jq1AuuAhP9C3zS2fBA8dFPToIbjW8Wy6QH29xknqW5FpbQZw63U6S4B16uTe9qMKkMjSBT/RrE8QkiGN7V/0vIwXx6pp1EbA+UmmTYijQoTL0xGI6C4DMTunDv36dB4phyBF+A2wHvbAJIr39VKQJe2tLOXRpB7wg9VBZ25Bg3Kb/soaYiPLcFM21YE4DWxCuXO0D0VtdqEQiy0VqXDuX4,iv:0S3+hgPWma+4KtxaNyr0FbGSKXeNzpPk3jFC/XCLCLc=,tag:KSQVH6FlzsUHITlv9aID4Q==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB5MXZLODNKVjl4Y2UwaGhC
+            cG9uUVZNbE95Z2d4ODhwbmhMYjlyQmZzOWxFCnhodHRDWkV3Wk1jN2h4a2I2N1FK
+            TFB2aDkzWEJNUnNtSC8xZ0xjZ29tbncKLS0tIGMzTEpLQXgrS2FreXg0ZnpYRnVK
+            T2R5R1lxbk9TbTVtRFlUeVYyWGQvTmsKqlg7AbtbNbnQ2I9UaLpScHymjI4HeVhm
+            OBGqNGhAlAheoTDapuyGAnHulrg69YUr5j1aNNR9qXKw+NwRYeVfsg==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age14h7wk9623cjgfvzx7lglztuwfftjmkufgmte88qs3rddmcw9aekqzav60f
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBMbENLRENNcTJ5RDBpK0E4
+            amVqcTJCZ3JBZ3UwbHdmRWw5NXE2bVVrU3lvCjZUR1FQdGN0U1Q5bEFLaVF1dnVu
+            MTAxd0g1cjUrUlM3UndpbndmUkNmZkEKLS0tIFJJcElEOTdSN1ZxZVVhbWJEUVNx
+            aDBLMHViZ1NvVzhDVFZrbTNKZ080ZjgKt+WjuzzW9/NLj8FYPDjbwkuuBO4UQZf1
+            oWyDzIBi5/l+qhLFWbS93C7406Ta67rYkysdTMhSiMfDg+Xq5IUVJA==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age13e4686a0ynep9aml33c058nyxxjq3grhewa46cw5432neh0yaq4s9rgxlq
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-06T19:34:28Z"
+    mac: ENC[AES256_GCM,data:UfKasBK1PsZ/YIjGCq5dDW8lra54r3R3LGfhYJVv6e4NfCcAik7r8GoLISKByCzSNYiyiOKL3BOSltgzSY63bCZMulro2koQP4DHg1jVAgEYRnh2Azc5IWJMdROvO4S5nUdHN8TOjttUoZB9OQIXmi2R5TTrPLX8DJOQkmAb5oA=,iv:39h8jlEsUZJSK97YTpMMghW7TaqSgZzfCk0T5HK1CJw=,tag:4U4vNoP0cM0xkGKjWThDAw==,type:str]
+    version: 3.13.3

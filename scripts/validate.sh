@@ -26,6 +26,7 @@ declare -A placeholders=(
   [API_VIP]=192.168.0.2
   [LOG_INGEST_IP]=192.168.0.3
   [SYSLOG_IP]=192.168.0.4
+  [ROUTER_IP]=192.168.0.5
   [CYBERTRON_DOMAIN]=example.com
   [JUNKION_DOMAIN]=example.net
   [QUINTESSA_DOMAIN]=example.org
