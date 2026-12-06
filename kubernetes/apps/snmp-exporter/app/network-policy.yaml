@@ -1,0 +1,29 @@
+# Holds the SNMP credentials and queries any target it's given, so only vmagent
+# may ask, and it may only reach the devices.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: snmp-exporter
+  namespace: snmp-exporter
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: victoria-metrics
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: vmagent
+    ports:
+    - port: 9116
+  egress:
+  - to:
+    - ipBlock:
+        cidr: ${ROUTER_IP}/32
+    ports:
+    - port: 161
+      protocol: UDP

@@ -12,6 +12,7 @@ resources:
 - apps/metallb/ks.yaml
 - apps/piraeus/ks.yaml
 - apps/snapshot-crds/ks.yaml
+- apps/snmp-exporter/ks.yaml
 - apps/traefik/ks.yaml
 - apps/victoria-metrics/ks.yaml
 - apps/vlagent/ks.yaml
