@@ -4,7 +4,7 @@ metadata:
     name: snmp-exporter-auths
     namespace: snmp-exporter
 stringData:
-    auths.yml: ENC[AES256_GCM,data:P0fpcOxMlzFvoqYXRXlm8gOHHINQ9SuhXRyGlOPLPiHL8VNXKUjstkXQrhHbZmAHTATy8gjVVOAdcDgAxzTZIWm4VrxjbGgxCYzYV5jq1AuuAhP9C3zS2fBA8dFPToIbjW8Wy6QH29xknqW5FpbQZw63U6S4B16uTe9qMKkMjSBT/RrE8QkiGN7V/0vIwXx6pp1EbA+UmmTYijQoTL0xGI6C4DMTunDv36dB4phyBF+A2wHvbAJIr39VKQJe2tLOXRpB7wg9VBZ25Bg3Kb/soaYiPLcFM21YE4DWxCuXO0D0VtdqEQiy0VqXDuX4,iv:0S3+hgPWma+4KtxaNyr0FbGSKXeNzpPk3jFC/XCLCLc=,tag:KSQVH6FlzsUHITlv9aID4Q==,type:str]
+    auths.yml: ENC[AES256_GCM,data:kJRCsLTysqMM69tX0KgZUPQrxB9b733JQqD5fj9mkkPYak2Z9uP73eudVb4XZxuTKjzM/5iTGrlzv00w4hEf/NnkKpII4mpALCkNg2qlkQGI3RhRh8/zfI5unQUv1L3SzEPuGwWMF+rhQdhJ5yxi+VWJcomn8kke2hsJ/GhL1Z5hp9wbJNAwEWR56ruQKAa9+6FtJVfXZtZcyeeCVoc7PS+fRbEbND/IjV3gPwRDarxNaQgXmVs5I+rasXscRJax1GvQC3ag46aBGCtRUhQIYmtXGFpJW5jmMXaGGm/SLXABCbXLs6cUagLE3v0=,iv:lKI+myHmb2A8qh2A6bvLvrBWXRagbJSHh0FVER42kAc=,tag:UcgASTJ94U4GlBb8Y2CYLw==,type:str]
 sops:
     age:
         - enc: |
@@ -26,6 +26,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age13e4686a0ynep9aml33c058nyxxjq3grhewa46cw5432neh0yaq4s9rgxlq
     encrypted_regex: ^(data|stringData)$
-    lastmodified: "2026-12-06T19:34:28Z"
-    mac: ENC[AES256_GCM,data:UfKasBK1PsZ/YIjGCq5dDW8lra54r3R3LGfhYJVv6e4NfCcAik7r8GoLISKByCzSNYiyiOKL3BOSltgzSY63bCZMulro2koQP4DHg1jVAgEYRnh2Azc5IWJMdROvO4S5nUdHN8TOjttUoZB9OQIXmi2R5TTrPLX8DJOQkmAb5oA=,iv:39h8jlEsUZJSK97YTpMMghW7TaqSgZzfCk0T5HK1CJw=,tag:4U4vNoP0cM0xkGKjWThDAw==,type:str]
+    lastmodified: "2026-12-06T19:59:45Z"
+    mac: ENC[AES256_GCM,data:yyaF3IGjOlx8kQwN17brkfOffU5qBw4TMOdkENApradZK3O9+tqpsMIkyZUBJpPwlBel30ZUOcQastWrNEMG8dLV7b1DTwmcJ5zE5jY7KihAE0+T2tPQtx4t3b2RBivMBPZ6wdOBzx8Bv26soDDaMxzqUNTp+nlTE8wtNveVZvY=,iv:mGO/q6Xg9Gae1I2CeOsG/H4bXMuKFXSei4TuInsIIE4=,tag:1jOIt88QbVLQxoFdQzowHw==,type:str]
     version: 3.13.3
