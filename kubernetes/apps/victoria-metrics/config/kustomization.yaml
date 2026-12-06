@@ -4,6 +4,7 @@ namespace: victoria-metrics
 resources:
 - node-exporter-scrape.yaml
 - smartctl-scrape.yaml
+- snmp-scrape.yaml
 - logs-ingest.yaml
 - syslog.yaml
 - alert-delivery-rules.yaml

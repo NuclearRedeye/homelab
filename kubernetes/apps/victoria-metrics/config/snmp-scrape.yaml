@@ -1,0 +1,36 @@
+# Network kit, walked by snmp_exporter (kubernetes/apps/snmp-exporter); one endpoint per
+# device, as each has its own auth and modules. A failed walk returns 500, so up drops.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMStaticScrape
+metadata:
+  name: snmp
+  namespace: victoria-metrics
+spec:
+  jobName: snmp
+  targetEndpoints:
+  - targets:
+    - ${ROUTER_IP}
+    path: /snmp
+    scrapeTimeout: 10s
+    params:
+      auth: [router_v3]
+      module: [system, if_mib, hrStorage, ucd_la_table, ucd_memory, ucd_system_stats]
+    relabelConfigs:
+    - sourceLabels: [__address__]
+      targetLabel: __param_target
+    - targetLabel: __address__
+      replacement: snmp-exporter.snmp-exporter.svc:9116
+    - targetLabel: instance
+      replacement: router
+    metricRelabelConfigs:
+    # EdgeOS internals: queueing, the offload engine and loopbacks
+    - action: drop
+      sourceLabels: [ifName]
+      regex: imq.*|itf.*|lo|loop.*|npi.*
+    # Only the 64-bit counters, errors and link state; the rest duplicate or never change
+    - action: drop
+      if: '{__name__=~"if.+", __name__!~"ifHC(In|Out)(Octets|UcastPkts)|if(In|Out)(Errors|Discards)|if(Oper|Admin)Status|ifHighSpeed|ifLastChange|ifType_info"}'
+    # The agent's list of the MIBs it supports; static and unused
+    - action: drop
+      sourceLabels: [__name__]
+      regex: sysOR.+
