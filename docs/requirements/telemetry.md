@@ -37,9 +37,9 @@ The telemetry system shall collect from every host on the internal network, and 
 - Verify: every host and eligible device on the network shows telemetry from the last 5 minutes.
 - Status: proposed
 
-## TEL-008 Services unless opted out
-The telemetry system shall collect from every service defined in this repo, unless the service explicitly opts out.
-- Verify: a new service with no telemetry config is rejected, on a host or in the cluster; one that opts out is accepted.
+## TEL-008 Every service, no opt-out
+The telemetry system shall collect metrics and logs from every service defined in this repo, with no opt-out.
+- Verify: a new service, on a host or in the cluster, shows container metrics and logs from the last 5 minutes without any telemetry config of its own.
 - Status: proposed
 
 ## TEL-009 Raise alerts
