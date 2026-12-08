@@ -34,3 +34,30 @@ spec:
     - action: drop
       sourceLabels: [__name__]
       regex: sysOR.+
+  # TODO(#305): Add synology once these modules are shown to let the disks sleep
+  - targets:
+    - ${NAS_IP}
+    path: /snmp
+    # One core, shared with the nightly backups
+    interval: 60s
+    scrapeTimeout: 10s
+    params:
+      auth: [nas_v3]
+      module: [system, if_mib, ucd_la_table]
+    relabelConfigs:
+    - sourceLabels: [__address__]
+      targetLabel: __param_target
+    - targetLabel: __address__
+      replacement: snmp-exporter.snmp-exporter.svc:9116
+    - targetLabel: instance
+      replacement: nas
+    metricRelabelConfigs:
+    - action: drop
+      sourceLabels: [ifName]
+      regex: lo
+    # Only the 64-bit counters, errors and link state; the rest duplicate or never change
+    - action: drop
+      if: '{__name__=~"if.+", __name__!~"ifHC(In|Out)(Octets|UcastPkts)|if(In|Out)(Errors|Discards)|if(Oper|Admin)Status|ifHighSpeed|ifLastChange|ifType_info"}'
+    - action: drop
+      sourceLabels: [__name__]
+      regex: sysOR.+

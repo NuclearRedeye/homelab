@@ -16,7 +16,7 @@ spec:
     provider: sops
     secretRef:
       name: sops-age
-  # The egress policy needs the router's address.
+  # The egress policy needs the devices' addresses.
   dependsOn:
   - name: settings
   postBuild:
