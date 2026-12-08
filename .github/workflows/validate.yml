@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# Explicit bash adds pipefail; the default bash -e lets a pipe hide a failed command.
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: validate-${{ github.ref }}
   cancel-in-progress: true
