@@ -16,8 +16,7 @@ spec:
     - url: http://vlsingle-victoria-metrics.victoria-metrics.svc:9428
 
     collector:
-      # Opt-out (TEL-008) lives here, not on pods, so nothing can hide its own logs.
-      # e.g. kubernetes.pod_namespace:in(app-a, app-b); see vlagent's excludeFilter docs.
+      # Every pod's logs, with no opt-out (TEL-008)
       excludeFilter: ""
 
     # The chart mounts all of /var/lib by default, which holds k3s's secrets.
