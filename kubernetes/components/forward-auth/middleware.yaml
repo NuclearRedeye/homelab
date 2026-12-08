@@ -7,6 +7,10 @@ metadata:
 spec:
   forwardAuth:
     address: https://auth.${CYBERTRON_DOMAIN}/api/authz/forward-auth?authelia_url=https://auth.${CYBERTRON_DOMAIN}/
+    # Traefik is the edge, so Authelia gets only the X-Forwarded-* headers Traefik sets itself.
+    trustForwardHeader: false
+    # Authelia's suggested limit; its largest reply, the sign-in redirect, echoes the request URL.
+    maxResponseBodySize: 8192
     authResponseHeaders:
     - Remote-User
     - Remote-Groups
