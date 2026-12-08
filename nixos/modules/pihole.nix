@@ -10,7 +10,6 @@ let
   # The stack definition lives in the repo, outside the NixOS config.
   # Interpolating this path copies the directory into the Nix store.
   stackDir = ../../services/core/pihole;
-  base = "/srv";
   docker = config.virtualisation.docker.package;
   compose = "${docker}/bin/docker compose -f ${stackDir}/compose.yaml";
 
@@ -52,12 +51,6 @@ in
 {
   # The compose files mount /etc/timezone; NixOS doesn't create it.
   environment.etc."timezone".text = "${config.time.timeZone}\n";
-
-  # Data directories for the bind mounts (BASE/USER_NAME/config).
-  systemd.tmpfiles.rules = lib.concatMap (name: [
-      "d ${base}/pihole-${name} 0755 root root -"
-      "d ${base}/pihole-${name}/config 0755 root root -"
-    ]) instances;
 
   systemd.services = {
     # Create the macvlan network once per host, outside the compose file.
