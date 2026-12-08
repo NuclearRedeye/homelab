@@ -12,7 +12,7 @@ spec:
   upgrade:
     crds: CreateReplace
   # Requests are a first guess; limits are memory only, so CPU spikes don't throttle.
-  # TODO(#233): Resize from measured use in the measure phase.
+  # TODO: Resize from measured use.
   values:
     # The default prefix pushes StatefulSet pod labels past the 63-character limit.
     fullnameOverride: victoria-metrics

@@ -8,7 +8,7 @@ spec:
   chartRef:
     kind: OCIRepository
     name: prometheus-snmp-exporter
-  # TODO(#233): Resize from measured use in the measure phase.
+  # TODO: Resize from measured use.
   values:
     fullnameOverride: snmp-exporter
 

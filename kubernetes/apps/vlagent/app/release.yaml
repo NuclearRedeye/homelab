@@ -8,7 +8,7 @@ spec:
   chartRef:
     kind: OCIRepository
     name: victoria-logs-collector
-  # TODO(#233): Resize from measured use in the measure phase.
+  # TODO: Resize from measured use.
   values:
     fullnameOverride: vlagent
 
