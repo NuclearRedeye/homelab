@@ -4,7 +4,7 @@ metadata:
     name: snmp-exporter-auths
     namespace: snmp-exporter
 stringData:
-    auths.yml: ENC[AES256_GCM,data:13WRUJVCORsyD/y9vQgfO+eYuRaafnjWo/lT7S7qeWTqxbkIITkyjmbS668+FrYdSrP3f14SyBtH19eOdIPO2gLjb8rxFdTnyTdugNYl8WDFgD/hLOXYTcGPS6py5UKItMP1UjfOCSsg9r/XmnhGIvRj6Zzzqh4MpHqds8Mkeou05KGrs+GTwgZf8yOaWJErkhGDZbg4zAa7mIwaX9Rg0oA5Ir19vhaj3E2YOx/5YxrbVuCJSk8XBOHaoohNsCm5kiQPg39fCj3p6bHtUajPBgHkEtykerP8614WQ7pG5DgOkUf8qmMvVij04prAQFL6NUAJTBDWIPuAuZeqySodjVQqJHqlOK2xEsD4+9KwMuueCXZwMiRCBRcLOmKyoXO8aJqZfzkk6IXz/vOB9rgqspzNXjHnee5sALaW7oAtq3BoC3VwCDZZMj2B6exH8bfGi/Poj2unvanNt7XcVFN4bLj4e939XxOFWth7i2nWoUxtTBpRphNM2NPSpgCaj6OkLB0BNMyQIanoA0+Zkp+sYTCeidA5BperkHGq9drWBZojH+oVcLlyZIneS5uc4gzNMjIm7e21hj1uxeQH9earkQkZ+p5cQeHOLen5fAJRRcvvTtQKGO2X5m0nlXNvm0dgef7Zi7QL2ZDQ2A/iKJzOOEdq3rT9gqQs5EYPNnOVnwRlwDwJ8SCcTXdeiufTVhcsK75K2MGqsCDS+taEeIOLSvxc/aj28HWOTbUS3SBeZmnI2noPdNg9RAdhf1NcvmcLLWp56zZImNYyD7S4rG9mudhqapwALNXHXNlx1mQL5xDdh/8ss0ZLkvit97kNIlY+aBAoovMjaUsGnSKI+FyOk08PtCCvhMOzd+1WzoM=,iv:73Qlk8Ewzl3OjdrxR0piCVh5tD+EVoD76krko4lNg9w=,tag:XafwK39OlQCApP6cxJhc4g==,type:str]
+    auths.yml: ENC[AES256_GCM,data:lvcs/sQUYGMUs2VFCYL5BIDkD8u+hTvlD+XMomT+kAuE660EGPpVVFw+3Zv4IkwpiVvtNk/oKl2kiB0YuRFclEp+qo19kv9K6fOcIldkAdIMT80ncwCMNKNA3lxrj86xc+bnvzRMgT3v8zrRD4z7wsOyecMWGSSKHbCvfoOo0gsRewEpiD7Uhe58tR53wTes89bueRvheIOBvVaMxGcXGpQ9GYigvUJgP8ex/+TX2dMjiTduEXKuLKw+oHd4JDAUIxy4UyWv3qBNbBFkW0xmZUL1An9c3i1xfyQ38+MbGNYY0coloZ26YgDV+OZxhVJEVXw/wJWpizWoOlKR1Ouzk4bttI3gYABblktQCxMX1jEDphK94JB0lFV6S0fwtfVp1GqNvQbem/Ap+nOco1GEyhpKYDWGQielOPt0hVO2mFRCJpHz8w101X0aJKihTvqhI/yJUeESQewzSfxqc35ncw9THFZkVy2JrBgg1V7NVx6or9i+FFsHpZ34pOBeXAoeeJiRq6aTBC0bNwN/FIQAeoYUc4wTN4kmFwtRAe86/UCyR/f4ZOpEKNcXZWW5+BJmpi8HeZeddJb3e9RwCI3mv7ETMVCY9G/yfXFM99qE,iv:RaKQf1OFfnuELwA4Tq1RslVQPjwcRtcoskvVyqC/oV0=,tag:iUK8tgfNXBHYgBrJnon/Pg==,type:str]
 sops:
     age:
         - enc: |
@@ -26,6 +26,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age13e4686a0ynep9aml33c058nyxxjq3grhewa46cw5432neh0yaq4s9rgxlq
     encrypted_regex: ^(data|stringData)$
-    lastmodified: "2026-12-08T18:50:48Z"
-    mac: ENC[AES256_GCM,data:1aIsP1Oi89iLl4PLmjJETpoW9493KRxNcafDhvSywVBTqfgxbbEvA+BXKKWpQ3ZKrhlCAx9KoQ8I34WfeqGye6xNAKL3ld0ExkcFPvyJbRVq4siXBwCm4PMEM7h24mUd2Jbb2sBGepTvQlAsCcrkR5MA+l6AIELrVzdEjRtMLCY=,iv:vzKQhQBwgA95KlH/09ADoiS6Rm3zyCyuXd1ft1t1oUc=,tag:8i89JcrtD7JASothKmCXvQ==,type:str]
+    lastmodified: "2026-12-08T19:26:20Z"
+    mac: ENC[AES256_GCM,data:xl9Zt617KacuyFfihL7NwXy8xL38TvsGs64e+L0jO3LRgtdd7GyTIw6uOLbvuQwd1Bruiwd8/viu1+KnwDAqQ0Esnw/QEhbahZLYjfLl0PurYTBLUJfPrRYNhpEflUARXX649+K9yJaDz9wmksXOD5WH3EtF+PgAgri1/E8C5ig=,iv:WoCyZZIeCCZPTLVncBhQD9FymuRd7duwLXnQ6oB0E5k=,tag:EO0qFByB3Co98YR3vjcfBQ==,type:str]
     version: 3.13.3
