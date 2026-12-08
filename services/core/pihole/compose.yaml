@@ -12,13 +12,18 @@ services:
     volumes:
       - '/etc/timezone:/etc/timezone:ro'
       - '/etc/localtime:/etc/localtime:ro'
-      - '${BASE}/${NAME}/config:/etc/pihole:rw'
+      - 'data:/etc/pihole:rw'
     secrets:
       - pihole_admin_password
     networks:
       lan:
         ipv4_address: ${IP}
         mac_address: ${MAC}
+
+volumes:
+  data:
+    labels:
+      homelab.backup: "true"
 
 secrets:
   pihole_admin_password:
