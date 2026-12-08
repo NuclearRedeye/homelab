@@ -24,6 +24,8 @@ spec:
   - to:
     - ipBlock:
         cidr: ${ROUTER_IP}/32
+    - ipBlock:
+        cidr: ${NAS_IP}/32
     ports:
     - port: 161
       protocol: UDP

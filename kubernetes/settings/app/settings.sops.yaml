@@ -17,6 +17,7 @@ stringData:
     ALERT_EMAIL_TO: ENC[AES256_GCM,data:o+4l0ju8W8QGRQ0MYw8=,iv:CmXCljr9Tyg6uTVPI/ueDIIrPHrtX8OgLIyXmW8qW1M=,tag:Bu/ClaaXIZB1zjo/ksT1lw==,type:str]
     SYSLOG_IP: ENC[AES256_GCM,data:TZDDAOed39k7C5Zyrg==,iv:3ZecITWwOYvNlcbRiSSL2EbC3znY1Hh+T9y15SNxHGs=,tag:V2VaLNpjmvsjN9jk/a1d1g==,type:str]
     ROUTER_IP: ENC[AES256_GCM,data:c5dVdrgwW41jLqKo,iv:Y8PiF1DA7Dsf3M1WLfdQ7lkczsR8KQQLmCMmypLnxCQ=,tag:R8h0dgQgfTxU52vq3Sx57g==,type:str]
+    NAS_IP: ENC[AES256_GCM,data:aDiWoFQDG+AVZujtnQ==,iv:LGkr3agLJyOjromqQgYzYrOof5ByVXBsCVsGWkH3QtM=,tag:eDtSmHylplroc/QB/8exnA==,type:str]
 sops:
     age:
         - enc: |
@@ -38,6 +39,6 @@ sops:
             -----END AGE ENCRYPTED FILE-----
           recipient: age13e4686a0ynep9aml33c058nyxxjq3grhewa46cw5432neh0yaq4s9rgxlq
     encrypted_regex: ^(data|stringData)$
-    lastmodified: "2026-12-06T19:36:59Z"
-    mac: ENC[AES256_GCM,data:YqTy9sFl6kUgRh1bwipABSmXV5q8+SGIQuWUYgiKg+2RTxFmiUKEwLxgQTchSbTlUniOcSIhWt4dJKSpNyiKefcEuMNfR40lpdwJ7rkNY8YlLyx+MB98WaGcAbWxaetFh6+N/lEy+6pg+JGy3TDxZt+tNSW3SAlEPK5eh8s3cC0=,iv:HgKxTyGLdGHy1CSrpMDRKnsmB0iw8CHl3C8T32zdQLA=,tag:IDtXzzkU/aLb1rx1AnMHwA==,type:str]
+    lastmodified: "2026-12-08T18:24:54Z"
+    mac: ENC[AES256_GCM,data:688UdcZlfY5EhzlgWXmxfSEdVP56MpH3xmNVxn7kbSxniRgm1KKyklHBi1noWt6EJiPoSitu5OXjiZ8pqk5vtCbFwoJEvcBy+qfMPYDGuZTCFm3/lpXSFUGyWi9b+m5KiQ7/BDeW+6eZETogvhK8x8ulMbC+qI+wMsardSYCn6Y=,iv:Q17qhifYoPm2uy3IDvxqIRGezWSxC7MJAhzpN/ntqGI=,tag:ch0d0VrFM1YAmR5NKKdcrg==,type:str]
     version: 3.13.3
