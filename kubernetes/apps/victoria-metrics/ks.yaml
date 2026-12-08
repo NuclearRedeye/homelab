@@ -51,7 +51,7 @@ spec:
       K8S_DASHBOARDS_REF: v3.1.0
       # No tags upstream, so pinned to a master commit.
       # renovate: datasource=git-refs depName=rfmoz/grafana-dashboards packageName=https://github.com/rfmoz/grafana-dashboards currentValue=master
-      NODE_DASHBOARD_REF: b07d8a90d8fadd112e9ac841b777ee863cda850b
+      NODE_DASHBOARD_REF: 379822b9c49a10a3d42c3eec5ed8e6b24271c7bc
 ---
 # Separate from the install so the operator's CRDs exist before the scrape is applied.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
