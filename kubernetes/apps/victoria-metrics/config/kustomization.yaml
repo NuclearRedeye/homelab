@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: victoria-metrics
 resources:
 - node-exporter-scrape.yaml
+- cadvisor-scrape.yaml
 - smartctl-scrape.yaml
 - snmp-scrape.yaml
 - logs-ingest.yaml

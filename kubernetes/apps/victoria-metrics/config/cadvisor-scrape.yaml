@@ -1,0 +1,36 @@
+# Grimlock serves cAdvisor behind ghostunnel, over the same mTLS as node-exporter
+# (nixos/modules/cadvisor.nix).
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMStaticScrape
+metadata:
+  name: cadvisor
+  namespace: victoria-metrics
+spec:
+  jobName: cadvisor
+  targetEndpoints:
+  - targets:
+    - grimlock.${LAN_DOMAIN}:8443
+    scheme: https
+    tlsConfig:
+      ca:
+        secret:
+          name: vmagent-tls
+          key: ca.crt
+      cert:
+        secret:
+          name: vmagent-tls
+          key: tls.crt
+      keySecret:
+        name: vmagent-tls
+        key: tls.key
+    relabelConfigs:
+    # The short hostname, so dashboards don't show the LAN domain
+    - sourceLabels: [__address__]
+      regex: '([^.]+)\..*'
+      targetLabel: instance
+      replacement: $1
+    metricRelabelConfigs:
+    # The root cgroup is the whole host, which node-exporter already covers
+    - action: drop
+      sourceLabels: [id]
+      regex: /
