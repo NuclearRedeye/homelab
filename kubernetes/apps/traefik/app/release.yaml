@@ -14,12 +14,17 @@ spec:
   values:
     deployment:
       kind: DaemonSet
+    global:
+      # On every entry point; some backends read a header like Remote_User as Remote-User.
+      aliasHeadersStrategy: delete
     providers:
       kubernetesGateway:
         enabled: true
       # Only for Middleware, referenced from HTTPRoutes through ExtensionRef.
       kubernetesCRD:
         enabled: true
+        # ExtensionRefs resolve to the new names, and nothing else matches on them.
+        safeNaming: true
       kubernetesIngress:
         enabled: false
     ingressClass:
@@ -27,6 +32,19 @@ spec:
     # The Gateway lives in apps/traefik/config (#97), with our listeners and certificates.
     gateway:
       enabled: false
+    # Paths with these encoded get a 400, so Authelia and the app can't read them differently.
+    # Not needed on web, which only redirects here.
+    ports:
+      websecure:
+        http:
+          encodedCharacters:
+            allowEncodedSlash: false
+            allowEncodedBackSlash: false
+            allowEncodedNullCharacter: false
+            allowEncodedSemicolon: false
+            allowEncodedPercent: false
+            allowEncodedQuestionMark: false
+            allowEncodedHash: false
     service:
       annotations:
         metallb.io/loadBalancerIPs: ${TRAEFIK_IP}
