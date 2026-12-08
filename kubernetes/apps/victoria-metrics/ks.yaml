@@ -48,7 +48,7 @@ spec:
       # renovate: datasource=github-tags depName=prometheus-operator/kube-prometheus
       KUBE_PROMETHEUS_REF: v0.19.0
       # renovate: datasource=github-tags depName=dotdc/grafana-dashboards-kubernetes
-      K8S_DASHBOARDS_REF: v3.1.0
+      K8S_DASHBOARDS_REF: v3.3.0
       # No tags upstream, so pinned to a master commit.
       # renovate: datasource=git-refs depName=rfmoz/grafana-dashboards packageName=https://github.com/rfmoz/grafana-dashboards currentValue=master
       NODE_DASHBOARD_REF: 379822b9c49a10a3d42c3eec5ed8e6b24271c7bc
