@@ -183,10 +183,10 @@ spec:
             # Pushover is what failed, so this one can only go by email.
             - matchers: [alertname="PushoverDeliveryFailed"]
               receiver: email
-            # Upstream duplicates of PushoverDeliveryFailed; their alerts on other integrations still go out.
+            # Pushover failures duplicate PushoverDeliveryFailed; healthchecks.io flags a stopped ping after its grace period.
             - matchers:
                 - alertname=~"Alertmanager(Cluster)?FailedToSendAlerts"
-                - integration="pushover"
+                - integration=~"pushover|webhook"
               receiver: blackhole
             - matchers: [severity="info"]
               receiver: blackhole
