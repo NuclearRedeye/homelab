@@ -25,14 +25,17 @@ let
     };
   };
 
-  # Sets the repository prefix and restic password for one target
+  # Sets the repository prefix, restic password and rclone remote for one target,
+  # so a run never sees the other target's settings
   useTarget = ''
     use_target() {
       case $1 in
         ${lib.concatStringsSep "\n    " (lib.mapAttrsToList (name: t:
-          "${name}) BACKUP_REPO_PREFIX=${lib.escapeShellArg t.repoPrefix} RESTIC_PASSWORD_FILE=${config.sops.secrets."restic_${name}_password".path} ;;"
+          "${name}) BACKUP_REPO_PREFIX=${lib.escapeShellArg t.repoPrefix} RESTIC_PASSWORD_FILE=${config.sops.secrets."restic_${name}_password".path}; export ${
+            lib.concatStringsSep " " (lib.mapAttrsToList (k: v: "${k}=${lib.escapeShellArg v}") (rcloneEnv name t))
+          } ;;"
         ) targets)}
-        *) echo "unknown target $1; choose ${lib.concatStringsSep " or " (lib.attrNames targets)}" >&2; return 1 ;;
+        *) echo "unknown target $1; choose $BACKUP_TARGETS" >&2; return 1 ;;
       esac
       export RESTIC_PASSWORD_FILE
     }
@@ -41,9 +44,10 @@ let
   # Settings live in the command rather than the unit, so a run by hand gets them too
   script = pkgs.writeShellApplication {
     name = "docker-volume-backup";
-    runtimeInputs = [ config.virtualisation.docker.package pkgs.restic pkgs.rclone pkgs.coreutils ];
-    runtimeEnv = lib.concatMapAttrs rcloneEnv targets // {
+    runtimeInputs = [ config.virtualisation.docker.package pkgs.restic pkgs.rclone pkgs.coreutils pkgs.util-linux ];
+    runtimeEnv = {
       BACKUP_HOST = host;
+      BACKUP_TARGETS = lib.concatStringsSep "|" (lib.attrNames targets);
       RESTIC_CACHE_DIR = "/var/cache/docker-volume-backup";
       # Remotes come from RCLONE_CONFIG_*; this stops rclone hunting for a home directory
       RCLONE_CONFIG = "/dev/null";
@@ -70,8 +74,7 @@ let
     serviceConfig = {
       Type = "oneshot";
       CacheDirectory = "docker-volume-backup";
-      # One run at a time, so an overrunning nas run and the cloud run never stop containers together
-      ExecStart = "${pkgs.util-linux}/bin/flock /run/lock/docker-volume-backup ${lib.getExe script} --all --target ${name}";
+      ExecStart = "${lib.getExe script} --all --target ${name}";
     };
   };
 
