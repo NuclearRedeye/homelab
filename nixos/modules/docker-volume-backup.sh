@@ -1,22 +1,24 @@
 # Backs up Docker volumes labelled homelab.backup=true; see docs/requirements/backups.md.
 usage() {
   cat >&2 <<EOF
-Usage: docker-volume-backup --service NAME [--volume NAME] [--target TARGET]
+Usage: docker-volume-backup --service NAME [--volume NAME] [--target TARGET] [--archive NAME]
        docker-volume-backup --service NAME [--volume NAME] [--target TARGET] --list | --check
        docker-volume-backup --all [--target TARGET]
   --service  the Compose project, e.g. pihole-trusted
   --volume   the Compose volume; defaults to the service's only backed-up one
   --target   where to back up to, one of $BACKUP_TARGETS; defaults to every target in that order
+  --archive  keeps the backup until deleted by docker-volume-archive, under NAME (lowercase letters, digits and hyphens)
   --list     lists the backups and archives at each target, changing nothing
   --check    checks each target's repository structure, changing nothing; not every file's data
   --all      backs up every backed-up volume, then applies retention (BAK-004); the nightly runs use it
 
 A backup stops the volume's running containers until it finishes, as the nightly ones do.
+An archived backup moves to restic host "archive", which the nightly retention never forgets.
 EOF
   exit 2
 }
 
-service='' wanted_volume='' target='' list=false check=false all=false
+service='' wanted_volume='' target='' archive='' list=false check=false all=false
 while [ $# -gt 0 ]; do
   case $1 in
     --help) usage ;;
@@ -29,12 +31,13 @@ while [ $# -gt 0 ]; do
     --service) service=$2 ;;
     --volume) wanted_volume=$2 ;;
     --target) target=$2 ;;
+    --archive) archive=$2 ;;
     *) echo "unknown option $1" >&2; usage ;;
   esac
   shift 2
 done
 if $all; then
-  if [ -n "$service" ] || [ -n "$wanted_volume" ] || $list || $check; then
+  if [ -n "$service" ] || [ -n "$wanted_volume" ] || [ -n "$archive" ] || $list || $check; then
     echo "--all backs up every volume, so it only takes --target" >&2
     exit 2
   fi
@@ -44,6 +47,14 @@ elif [ -z "$service" ]; then
 fi
 if $list && $check; then
   echo "choose --list or --check, not both" >&2
+  exit 2
+fi
+if { $list || $check; } && [ -n "$archive" ]; then
+  echo "--list and --check change nothing, so they can't take --archive" >&2
+  exit 2
+fi
+if [ -n "$archive" ] && [[ ! $archive =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+  echo "--archive must be lowercase letters, digits and hyphens, such as before-update" >&2
   exit 2
 fi
 
@@ -136,12 +147,26 @@ if $check; then
   exit 0
 fi
 
+# Checks every target first, so a taken name doesn't leave some archived and some not
+if [ -n "$archive" ]; then
+  for target in "${targets[@]}"; do
+    use_target "$target"
+    repo=$(repo_url "$volume")
+    count=$(archive_snapshots "$repo" "$archive" | jq length)
+    if [ "$count" -ne 0 ]; then
+      echo "$volume already has an archive named $archive at $target; choose another name" >&2
+      exit 1
+    fi
+  done
+fi
+
 running=$(docker ps --format '{{.Names}}' --filter "volume=$volume")
 if [ -n "$running" ]; then
   cat <<EOF
 Service:  $service
 Volume:   $volume
-Targets:  ${targets[*]}
+Targets:  ${targets[*]}${archive:+
+Archive:  $archive}
 
 This stops $(paste -s -d ' ' <<<"$running") until the backup finishes.
 EOF
@@ -153,3 +178,21 @@ if ! backup_volume "$volume"; then
   exit 1
 fi
 echo "Backed up volume $volume to ${targets[*]}"
+
+if [ -n "$archive" ]; then
+  archived=()
+  for target in "${targets[@]}"; do
+    use_target "$target"
+    repo=$(repo_url "$volume")
+    # Names the backup just taken, then moves it out of retention's reach; the lock keeps it the latest
+    if ! restic --repo "$repo" tag --host "$BACKUP_HOST" --add "$archive" latest >/dev/null \
+      || ! restic --repo "$repo" rewrite --new-host archive --forget --host "$BACKUP_HOST" --tag "$archive" latest >/dev/null; then
+      echo "couldn't archive as $archive at $target; archived at: ${archived[*]:-none}" >&2
+      # Targets go in order, so the rest are the ones not archived
+      echo "back up again with --archive $archive and --target for each of: ${targets[*]:${#archived[@]}}" >&2
+      exit 1
+    fi
+    archived+=("$target")
+    echo "Archived as $archive at $target"
+  done
+fi
