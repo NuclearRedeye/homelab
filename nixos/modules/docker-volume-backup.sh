@@ -145,11 +145,7 @@ Targets:  ${targets[*]}
 
 This stops $(paste -s -d ' ' <<<"$running") until the backup finishes.
 EOF
-  read -r -p "Continue? [y/N] " answer </dev/tty
-  case $answer in
-    [yY]) ;;
-    *) echo "Nothing changed"; exit 1 ;;
-  esac
+  confirm
 fi
 
 if ! backup_volume "$volume"; then

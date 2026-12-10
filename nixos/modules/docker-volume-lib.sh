@@ -11,6 +11,21 @@ take_lock() {
   fi
 }
 
+# Asks before going on, and gives up after 5 minutes: the prompt holds the lock, which the
+# nightly runs wait on (BAK-003)
+confirm() {
+  local answer=''
+  if ! read -r -t 300 -p "Continue? [y/N] " answer </dev/tty; then
+    echo
+    echo "Nothing changed (no answer)"
+    exit 1
+  fi
+  case $answer in
+    [yY]) ;;
+    *) echo "Nothing changed"; exit 1 ;;
+  esac
+}
+
 # Containers this run stopped, so they're started again however it exits
 stopped=()
 
