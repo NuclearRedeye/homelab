@@ -34,7 +34,6 @@ spec:
     - action: drop
       sourceLabels: [__name__]
       regex: sysOR.+
-  # TODO(#305): Add synology once these modules are shown to let the disks sleep
   - targets:
     - ${NAS_IP}
     path: /snmp
@@ -43,7 +42,7 @@ spec:
     scrapeTimeout: 10s
     params:
       auth: [nas_v3]
-      module: [system, if_mib, ucd_la_table]
+      module: [system, if_mib, ucd_la_table, synology]
     relabelConfigs:
     - sourceLabels: [__address__]
       targetLabel: __param_target
