@@ -25,8 +25,7 @@ let
     };
   };
 
-  # Sets the repository prefix, restic password and rclone remote for one target,
-  # so a run never sees the other target's settings
+  # Sets the repository prefix, restic password and rclone remote for one target
   useTarget = ''
     use_target() {
       case $1 in
@@ -44,10 +43,11 @@ let
   # Settings live in the command rather than the unit, so a run by hand gets them too
   script = pkgs.writeShellApplication {
     name = "docker-volume-backup";
-    runtimeInputs = [ config.virtualisation.docker.package pkgs.restic pkgs.rclone pkgs.coreutils pkgs.util-linux ];
+    runtimeInputs = [ config.virtualisation.docker.package pkgs.restic pkgs.rclone pkgs.coreutils pkgs.util-linux pkgs.jq ];
     runtimeEnv = {
       BACKUP_HOST = host;
-      BACKUP_TARGETS = lib.concatStringsSep "|" (lib.attrNames targets);
+      # In schedule order, which a run to every target follows
+      BACKUP_TARGETS = lib.concatStringsSep "|" (lib.sort (a: b: targets.${a}.time < targets.${b}.time) (lib.attrNames targets));
       RESTIC_CACHE_DIR = "/var/cache/docker-volume-backup";
       # Remotes come from RCLONE_CONFIG_*; this stops rclone hunting for a home directory
       RCLONE_CONFIG = "/dev/null";
@@ -99,6 +99,9 @@ in
       (lib.nameValuePair "backup_${name}_key" { })
       (lib.nameValuePair "restic_${name}_password" { })
     ]) (lib.attrNames targets));
+
+    # Run with sudo, for backing up by hand
+    environment.systemPackages = [ script ];
 
     systemd.services = lib.mapAttrs' mkService targets;
     systemd.timers = lib.mapAttrs' mkTimer targets;
