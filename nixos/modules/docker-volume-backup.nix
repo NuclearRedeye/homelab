@@ -36,6 +36,8 @@ let
     TYPE = "sftp";
     KEY_FILE = config.sops.secrets."backup_${name}_key".path;
     KNOWN_HOSTS_FILE = "${knownHosts}";
+    # Go's SSH asks for ECDSA first, which doesn't match the pinned keys (see #174)
+    HOST_KEY_ALGORITHMS = "ssh-ed25519";
     # Only SFTP is needed; skip rclone's probe of the remote shell (see #192)
     SHELL_TYPE = "none";
   });
