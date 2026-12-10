@@ -26,7 +26,18 @@ for file in "$alerts"/*.yaml; do
     [[ -f $alerts/${name%.test}.yaml ]] || fail "$file" "no alert rule at $alerts/${name%.test}.yaml"
     continue
   fi
-  [[ -f $alerts/$name.test.yaml ]] || fail "$file" "no test at $alerts/$name.test.yaml"
+  test=$alerts/$name.test.yaml
+  if [[ -f $test ]]; then
+    cases=$(yq -o=json "[(.tests // [])[] | (.alert_rule_test // [])[] | select(.alertname == \"$name\")]" "$test")
+    [[ $(jq '[.[] | select((.exp_alerts // []) | length > 0)] | length' <<<"$cases") -gt 0 \
+      && $(jq '[.[] | select((.exp_alerts // []) | length == 0)] | length' <<<"$cases") -gt 0 ]] \
+      || fail "$test" "must check $name both firing and not firing"
+  else
+    fail "$file" "no test at $test"
+  fi
+  # Tests read the file as written, so Flux mustn't change it on the way to the cluster.
+  # shellcheck disable=SC2016 # matches the literal ${
+  grep -q '\${' "$file" && fail "$file" "must not use Flux substitutions"
 
   if [[ $(yq ea '[.] | length' "$file") != 1 || $(yq '.kind' "$file") != VMRule ]]; then
     fail "$file" "must hold one VMRule"
