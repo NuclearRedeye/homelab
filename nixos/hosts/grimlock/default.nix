@@ -1,6 +1,6 @@
 { config, lib, pkgs, ... }:
 {
-  imports = [ ./disko.nix ../../modules/base.nix ../../modules/pihole.nix ../../modules/node-exporter.nix ../../modules/smartctl-exporter.nix ../../modules/journal-upload.nix ../../modules/cadvisor.nix ];
+  imports = [ ./disko.nix ../../modules/base.nix ../../modules/pihole.nix ../../modules/node-exporter.nix ../../modules/smartctl-exporter.nix ../../modules/journal-upload.nix ../../modules/cadvisor.nix ../../modules/docker-volume-backup.nix ];
 
   networking.hostName = "grimlock";
   networking.useDHCP = lib.mkDefault true;
@@ -61,6 +61,9 @@
       };
     };
   };
+
+  # This host's Storage Box sub-account, for its Docker volume backups
+  homelab.dockerVolumeBackup.cloudUser = "u727933-sub2";
 
   # 04:00 rather than the 04:40 default: the reboot decision is taken after
   # the rebuild, and a run that overruns the window skips the reboot
