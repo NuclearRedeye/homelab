@@ -9,6 +9,9 @@ cd "$(dirname "$0")/../kubernetes"
 echo "Checking secrets are encrypted"
 find . -name '*.yaml' -print0 | xargs -0 ../scripts/check-encryption.sh
 
+echo "Checking alert rules follow the conventions"
+../scripts/check-alerts.sh
+
 # Schemas for the Flux version in the repo, not the CLI's, so Renovate bumps
 # validate against what will actually run.
 version=$(sed -n 's/^# Flux Version: //p' flux-system/gotk-components.yaml)
