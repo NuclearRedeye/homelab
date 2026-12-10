@@ -102,7 +102,7 @@ in
     ]) (lib.attrNames targets));
 
     # Run with sudo, for backing up by hand
-    environment.systemPackages = [ script (mkCommand "docker-volume-archive") ];
+    environment.systemPackages = [ script (mkCommand "docker-volume-archive") (mkCommand "docker-volume-restore") ];
 
     systemd.services = lib.mapAttrs' mkService targets;
     systemd.timers = lib.mapAttrs' mkTimer targets;
