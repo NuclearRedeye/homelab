@@ -176,3 +176,18 @@ list_backups() {
         | @tsv' <<<"$json"
   done | sort -r | { printf 'TIME\tSOURCE\tSNAPSHOT\tSIZE\tNAME\n'; cat; } | column -t -s $'\t'
 }
+
+# Prints the repository's snapshots archived under NAME as restic's JSON, or [] if it doesn't exist yet.
+#   archive_snapshots REPO NAME
+archive_snapshots() {
+  local json rc=0
+  json=$(restic --repo "$1" snapshots --json --host archive --tag "$2") || rc=$?
+  if [ "$rc" -eq 10 ]; then
+    echo '[]'
+  elif [ "$rc" -eq 0 ]; then
+    echo "$json"
+  else
+    echo "can't look up archive $2 in $1 (restic exit $rc)" >&2
+    return 1
+  fi
+}

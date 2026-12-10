@@ -40,10 +40,10 @@ let
     }
   '';
 
-  # Settings live in the command rather than the unit, so a run by hand gets them too
-  script = pkgs.writeShellApplication {
-    name = "docker-volume-backup";
-    runtimeInputs = [ config.virtualisation.docker.package pkgs.restic pkgs.rclone pkgs.coreutils pkgs.util-linux pkgs.jq ];
+  # Settings live in each command rather than the unit, so a run by hand gets them too
+  mkCommand = name: pkgs.writeShellApplication {
+    inherit name;
+    runtimeInputs = [ config.virtualisation.docker.package pkgs.restic pkgs.rclone pkgs.coreutils pkgs.util-linux pkgs.jq pkgs.gnused ];
     runtimeEnv = {
       BACKUP_HOST = host;
       # In schedule order, which a run to every target follows
@@ -52,8 +52,9 @@ let
       # Remotes come from RCLONE_CONFIG_*; this stops rclone hunting for a home directory
       RCLONE_CONFIG = "/dev/null";
     };
-    text = lib.concatStringsSep "\n" [ useTarget (builtins.readFile ./docker-volume-lib.sh) (builtins.readFile ./docker-volume-backup.sh) ];
+    text = lib.concatStringsSep "\n" [ useTarget (builtins.readFile ./docker-volume-lib.sh) (builtins.readFile ./${name}.sh) ];
   };
+  script = mkCommand "docker-volume-backup";
 
   # rclone reads its remote from RCLONE_CONFIG_<NAME>_* variables, so no config file is needed
   rcloneEnv = name: t: lib.mapAttrs' (k: v: lib.nameValuePair "RCLONE_CONFIG_${lib.toUpper name}_${k}" v) (t.remote // {
@@ -101,7 +102,7 @@ in
     ]) (lib.attrNames targets));
 
     # Run with sudo, for backing up by hand
-    environment.systemPackages = [ script ];
+    environment.systemPackages = [ script (mkCommand "docker-volume-archive") ];
 
     systemd.services = lib.mapAttrs' mkService targets;
     systemd.timers = lib.mapAttrs' mkTimer targets;
