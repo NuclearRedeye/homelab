@@ -25,10 +25,30 @@ let
     };
   };
 
+  # Sets the repository prefix and restic password for one target
+  useTarget = ''
+    use_target() {
+      case $1 in
+        ${lib.concatStringsSep "\n    " (lib.mapAttrsToList (name: t:
+          "${name}) BACKUP_REPO_PREFIX=${lib.escapeShellArg t.repoPrefix} RESTIC_PASSWORD_FILE=${config.sops.secrets."restic_${name}_password".path} ;;"
+        ) targets)}
+        *) echo "unknown target $1; choose ${lib.concatStringsSep " or " (lib.attrNames targets)}" >&2; return 1 ;;
+      esac
+      export RESTIC_PASSWORD_FILE
+    }
+  '';
+
+  # Settings live in the command rather than the unit, so a run by hand gets them too
   script = pkgs.writeShellApplication {
     name = "docker-volume-backup";
     runtimeInputs = [ config.virtualisation.docker.package pkgs.restic pkgs.rclone pkgs.coreutils ];
-    text = builtins.readFile ./docker-volume-backup.sh;
+    runtimeEnv = lib.concatMapAttrs rcloneEnv targets // {
+      BACKUP_HOST = host;
+      RESTIC_CACHE_DIR = "/var/cache/docker-volume-backup";
+      # Remotes come from RCLONE_CONFIG_*; this stops rclone hunting for a home directory
+      RCLONE_CONFIG = "/dev/null";
+    };
+    text = lib.concatStringsSep "\n" [ useTarget (builtins.readFile ./docker-volume-lib.sh) (builtins.readFile ./docker-volume-backup.sh) ];
   };
 
   # rclone reads its remote from RCLONE_CONFIG_<NAME>_* variables, so no config file is needed
@@ -47,19 +67,11 @@ let
     requires = [ "docker.service" ];
     after = [ "docker.service" "network-online.target" ];
     wants = [ "network-online.target" ];
-    environment = rcloneEnv name t // {
-      BACKUP_HOST = host;
-      BACKUP_REPO_PREFIX = t.repoPrefix;
-      RESTIC_PASSWORD_FILE = config.sops.secrets."restic_${name}_password".path;
-      RESTIC_CACHE_DIR = "/var/cache/docker-volume-backup";
-      # Remotes come from RCLONE_CONFIG_*; this stops rclone hunting for a home directory
-      RCLONE_CONFIG = "/dev/null";
-    };
     serviceConfig = {
       Type = "oneshot";
       CacheDirectory = "docker-volume-backup";
       # One run at a time, so an overrunning nas run and the cloud run never stop containers together
-      ExecStart = "${pkgs.util-linux}/bin/flock /run/lock/docker-volume-backup ${lib.getExe script} ${name}";
+      ExecStart = "${pkgs.util-linux}/bin/flock /run/lock/docker-volume-backup ${lib.getExe script} --all --target ${name}";
     };
   };
 

@@ -1,90 +1,46 @@
 # Backs up every Docker volume labelled homelab.backup=true to one target.
-# Usage: docker-volume-backup <target>
-# Expects BACKUP_HOST, BACKUP_REPO_PREFIX, RESTIC_PASSWORD_FILE and the rclone
-# remote's RCLONE_CONFIG_* settings in the environment; see docker-volume-backup.nix.
+# Usage: docker-volume-backup --all --target nas|cloud
 # See docs/requirements/backups.md for the schedule (BAK-003) and retention (BAK-004).
 
-target=$1
-
-# Containers this run stopped, so they're started again however it exits
-stopped=()
-
-start_stopped() {
-  if [ ${#stopped[@]} -gt 0 ]; then
-    docker start "${stopped[@]}" >/dev/null || true
-  fi
-}
-trap start_stopped EXIT
-# Turn systemd's stop into a normal exit, so the trap above still runs
-trap 'exit 143' TERM INT
-
-# Waits until each container is healthy, or running if it has no health check
-wait_until_up() {
-  local id status
-  for id in "$@"; do
-    for _ in $(seq 60); do
-      status=$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$id")
-      case $status in
-        healthy | running) continue 2 ;;
-      esac
-      sleep 5
-    done
-    echo "container $id is still $status after 5 minutes" >&2
-    return 1
-  done
+usage() {
+  echo "usage: docker-volume-backup --all --target nas|cloud" >&2
+  exit 2
 }
 
-# <compose project>/<compose volume>, or the volume's own name outside Compose
-repo_path() {
-  local project volume
-  project=$(docker volume inspect --format '{{index .Labels "com.docker.compose.project"}}' "$1")
-  volume=$(docker volume inspect --format '{{index .Labels "com.docker.compose.volume"}}' "$1")
-  if [ -n "$project" ] && [ -n "$volume" ]; then
-    echo "$project/$volume"
-  else
-    echo "$1"
-  fi
-}
+all=false target=''
+while [ $# -gt 0 ]; do
+  case $1 in
+    --all) all=true; shift ;;
+    --target)
+      [ $# -ge 2 ] || usage
+      target=$2
+      shift 2
+      ;;
+    *) echo "unknown option $1" >&2; usage ;;
+  esac
+done
+# TODO(#363): Back up one service's volume, as the cluster's backup.sh --service does
+if ! $all || [ -z "$target" ]; then
+  usage
+fi
+use_target "$target"
 
 backup_volume() {
-  local name=$1 mountpoint err rc=0
+  local name=$1 mountpoint rc=0
   mountpoint=$(docker volume inspect --format '{{.Mountpoint}}' "$name") || return 1
-  RESTIC_REPOSITORY="$BACKUP_REPO_PREFIX$(repo_path "$name")" || return 1
-  export RESTIC_REPOSITORY
+  open_repo "$name" || return 1
+  stop_containers "$name" || return 1
 
-  # restic exits 10 when the repository doesn't exist yet; show any other error
-  err=$(restic cat config 2>&1 >/dev/null) || rc=$?
-  if [ "$rc" -eq 10 ]; then
-    restic init || return 1
-  elif [ "$rc" -ne 0 ]; then
-    echo "$err" >&2
-    echo "can't open $RESTIC_REPOSITORY (restic exit $rc)" >&2
-    return 1
-  fi
-
-  # Only running containers, so a service stopped on purpose stays stopped (BAK-004)
-  mapfile -t stopped < <(docker ps --quiet --filter "volume=$name")
-  if [ ${#stopped[@]} -gt 0 ]; then
-    if ! docker stop "${stopped[@]}" >/dev/null; then
-      start_stopped
-      stopped=()
-      return 1
-    fi
-  fi
-
-  rc=0
   restic backup --host "$BACKUP_HOST" "$mountpoint" || rc=$?
 
   # Start them before moving on, so services sharing a role are never down together
-  if [ ${#stopped[@]} -gt 0 ]; then
-    docker start "${stopped[@]}" >/dev/null || rc=1
-    wait_until_up "${stopped[@]}" || rc=1
-    stopped=()
-  fi
-  [ "$rc" -eq 0 ] || return 1
+  start_containers || rc=1
+  [ "$rc" -eq 0 ]
+}
 
-  # Archives are rehosted, so forgetting by this host leaves them alone.
-  # Prune weekly, like VolSync; it's slow on the NAS.
+# Archives are rehosted, so forgetting by this host leaves them alone.
+# Prune weekly, like VolSync; it's slow on the NAS.
+forget_old() {
   local prune=()
   if [ "$(date -u +%u)" -eq 7 ]; then
     prune=(--prune)
@@ -96,7 +52,7 @@ backup_volume() {
 volumes=$(docker volume ls --quiet --filter label=homelab.backup=true)
 failed=0
 for name in $volumes; do
-  if backup_volume "$name"; then
+  if backup_volume "$name" && forget_old; then
     echo "backed up volume $name to $target"
   else
     echo "failed to back up volume $name to $target" >&2
