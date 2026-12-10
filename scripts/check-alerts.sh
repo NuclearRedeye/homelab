@@ -22,6 +22,11 @@ shopt -s nullglob
 for file in "$alerts"/*.yaml; do
   name=$(basename "$file" .yaml)
   [[ $name == kustomization ]] && continue
+  if [[ $name == *.test ]]; then
+    [[ -f $alerts/${name%.test}.yaml ]] || fail "$file" "no alert rule at $alerts/${name%.test}.yaml"
+    continue
+  fi
+  [[ -f $alerts/$name.test.yaml ]] || fail "$file" "no test at $alerts/$name.test.yaml"
 
   if [[ $(yq ea '[.] | length' "$file") != 1 || $(yq '.kind' "$file") != VMRule ]]; then
     fail "$file" "must hold one VMRule"
