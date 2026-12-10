@@ -1,6 +1,10 @@
 # Shared by the docker-volume-* commands. The module puts use_target and each
 # target's settings before it; see docker-volume-backup.nix.
 
+# One run at a time, however it's started, so two runs never stop the same containers together
+exec {lock}>/run/lock/docker-volume-backup
+flock "$lock"
+
 # Containers this run stopped, so they're started again however it exits
 stopped=()
 
@@ -11,11 +15,18 @@ start_stopped() {
 }
 trap start_stopped EXIT
 # Turn systemd's stop into a normal exit, so the trap above still runs
-trap 'exit 143' TERM INT
+trap 'exit 143' TERM
+trap 'exit 130' INT
 
 # Only running containers, so a service stopped on purpose stays stopped (BAK-004)
 stop_containers() {
-  mapfile -t stopped < <(docker ps --quiet --filter "volume=$1")
+  local ids
+  # Not a process substitution, which would hide a failing docker ps
+  ids=$(docker ps --quiet --filter "volume=$1") || return 1
+  stopped=()
+  if [ -n "$ids" ]; then
+    mapfile -t stopped <<<"$ids"
+  fi
   if [ ${#stopped[@]} -gt 0 ] && ! docker stop "${stopped[@]}" >/dev/null; then
     start_stopped
     stopped=()
@@ -61,19 +72,24 @@ repo_path() {
   fi
 }
 
-# Points restic at the volume's repository at the current target, creating it if needed
+# The volume's repository at the current target
+repo_url() {
+  local path
+  path=$(repo_path "$1") || return 1
+  echo "$BACKUP_REPO_PREFIX$path"
+}
+
+# Checks a repository can be opened, creating it if needed
 open_repo() {
   local err rc=0
-  RESTIC_REPOSITORY="$BACKUP_REPO_PREFIX$(repo_path "$1")" || return 1
-  export RESTIC_REPOSITORY
 
   # restic exits 10 when the repository doesn't exist yet; show any other error
-  err=$(restic cat config 2>&1 >/dev/null) || rc=$?
+  err=$(restic --repo "$1" cat config 2>&1 >/dev/null) || rc=$?
   if [ "$rc" -eq 10 ]; then
-    restic init || return 1
+    restic --repo "$1" init || return 1
   elif [ "$rc" -ne 0 ]; then
     echo "$err" >&2
-    echo "can't open $RESTIC_REPOSITORY (restic exit $rc)" >&2
+    echo "can't open $1 (restic exit $rc)" >&2
     return 1
   fi
 }
