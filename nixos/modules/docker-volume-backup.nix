@@ -52,6 +52,8 @@ let
       BACKUP_REPO_PREFIX = t.repoPrefix;
       RESTIC_PASSWORD_FILE = config.sops.secrets."restic_${name}_password".path;
       RESTIC_CACHE_DIR = "/var/cache/docker-volume-backup";
+      # Remotes come from RCLONE_CONFIG_*; this stops rclone hunting for a home directory
+      RCLONE_CONFIG = "/dev/null";
     };
     serviceConfig = {
       Type = "oneshot";
