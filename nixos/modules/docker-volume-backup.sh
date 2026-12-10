@@ -47,16 +47,17 @@ repo_path() {
 }
 
 backup_volume() {
-  local name=$1 mountpoint rc=0
+  local name=$1 mountpoint err rc=0
   mountpoint=$(docker volume inspect --format '{{.Mountpoint}}' "$name") || return 1
   RESTIC_REPOSITORY="$BACKUP_REPO_PREFIX$(repo_path "$name")" || return 1
   export RESTIC_REPOSITORY
 
-  # restic exits 10 when the repository doesn't exist yet
-  restic cat config >/dev/null 2>&1 || rc=$?
+  # restic exits 10 when the repository doesn't exist yet; show any other error
+  err=$(restic cat config 2>&1 >/dev/null) || rc=$?
   if [ "$rc" -eq 10 ]; then
     restic init || return 1
   elif [ "$rc" -ne 0 ]; then
+    echo "$err" >&2
     echo "can't open $RESTIC_REPOSITORY (restic exit $rc)" >&2
     return 1
   fi
