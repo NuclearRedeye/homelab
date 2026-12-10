@@ -42,7 +42,7 @@ spec:
     scrapeTimeout: 10s
     params:
       auth: [nas_v3]
-      module: [system, if_mib, ucd_la_table, synology]
+      module: [system, if_mib, ucd_la_table]
     relabelConfigs:
     - sourceLabels: [__address__]
       targetLabel: __param_target
@@ -60,3 +60,22 @@ spec:
     - action: drop
       sourceLabels: [__name__]
       regex: sysOR.+
+  # Disk, RAID and SMART tables; the walk takes ~10s on the NAS's one core
+  - targets:
+    - ${NAS_IP}
+    path: /snmp
+    interval: 5m
+    scrapeTimeout: 30s
+    params:
+      auth: [nas_v3]
+      module: [synology]
+    relabelConfigs:
+    - sourceLabels: [__address__]
+      targetLabel: __param_target
+    - targetLabel: __address__
+      replacement: snmp-exporter.snmp-exporter.svc:9116
+    - targetLabel: instance
+      replacement: nas
+    # Keeps this endpoint's up and scrape_* series apart from the 60s one
+    - targetLabel: module
+      replacement: synology
