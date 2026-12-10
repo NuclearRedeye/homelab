@@ -1,0 +1,22 @@
+# When Alertmanager gives up on a notification to Pushover, send a critical.
+# Critical as Pushover carries every other alert, so while it fails nothing else reaches me.
+# The counter only moves once retries are spent, so one failure is a lost notification.
+# The 10-minute window keeps it firing long enough to be sent; no `for`, as each failure counts.
+# Alertmanager can't fall back to email per notification, so this routes to email only in the HelmRelease.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: pushover-delivery-failed
+  namespace: victoria-metrics
+spec:
+  groups:
+  - name: infrastructure
+    rules:
+    - alert: PushoverDeliveryFailed
+      expr: increase(alertmanager_notifications_failed_total{integration="pushover"}[10m]) > 0
+      labels:
+        severity: critical
+      annotations:
+        summary: Alertmanager failed to deliver to Pushover.
+        description: "{{ .Value | humanize }} Pushover notifications failed in the last 10 minutes; check Alertmanager's logs for the reason."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/PushoverDeliveryFailed.md

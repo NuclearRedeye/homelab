@@ -8,7 +8,7 @@ resources:
 - snmp-scrape.yaml
 - logs-ingest.yaml
 - syslog.yaml
-- alert-delivery-rules.yaml
+- alerts
 - grafana-network-policy.yaml
 - grafana-route.yaml
 - alertmanager-route.yaml
