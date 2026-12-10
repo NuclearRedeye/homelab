@@ -2,8 +2,14 @@
 # target's settings before it; see docker-volume-backup.nix.
 
 # One run at a time, however it's started, so two runs never stop the same containers together
-exec {lock}>/run/lock/docker-volume-backup
-flock "$lock"
+# or collide on a repository's exclusive lock
+take_lock() {
+  exec {lock}>/run/lock/docker-volume-backup
+  if ! flock --nonblock "$lock"; then
+    echo "waiting for another backup run to finish" >&2
+    flock "$lock"
+  fi
+}
 
 # Containers this run stopped, so they're started again however it exits
 stopped=()
@@ -92,4 +98,66 @@ open_repo() {
     echo "can't open $1 (restic exit $rc)" >&2
     return 1
   fi
+}
+
+# Sets volume to the service's backed-up Docker volume, by Compose project and volume.
+#   find_volume SERVICE [VOLUME]
+find_volume() {
+  local service=$1 wanted=${2:-} found compose_name docker_name
+  found=$(docker volume ls --filter label=homelab.backup=true --filter "label=com.docker.compose.project=$service" \
+    --format '{{.Label "com.docker.compose.volume"}} {{.Name}}')
+  if [ -z "$found" ]; then
+    echo "$service has no backed-up volumes" >&2
+    exit 1
+  fi
+  if [ -z "$wanted" ]; then
+    if [ "$(wc -l <<<"$found")" -gt 1 ]; then
+      echo "$service has several backed-up volumes; choose one with --volume: $(cut -d ' ' -f 1 <<<"$found" | paste -s -d ' ')" >&2
+      exit 2
+    fi
+    wanted=${found%% *}
+  fi
+  volume=''
+  while read -r compose_name docker_name; do
+    if [ "$compose_name" = "$wanted" ]; then
+      volume=$docker_name
+    fi
+  done <<<"$found"
+  if [ -z "$volume" ]; then
+    echo "$service has no backed-up volume $wanted" >&2
+    exit 1
+  fi
+}
+
+# jq: a restic snapshot time, to the second in UTC, as the cluster's restore.sh --restore-point takes it
+# shellcheck disable=SC2016 # $time is a jq variable, nothing to expand
+restore_time='def restore_time: sub("\\.[0-9]+"; "") | sub("\\+00:00$"; "Z") | . as $time | try (fromdate | todate) catch $time;'
+
+# Prints the volume's backups and archives at each target, as one table, newest first.
+#   list_backups VOLUME TARGET...
+list_backups() {
+  local volume=$1 target repo json rc
+  shift
+  for target in "$@"; do
+    use_target "$target"
+    repo=$(repo_url "$volume")
+    rc=0
+    json=$(restic --repo "$repo" snapshots --json) || rc=$?
+    # restic exits 10 for a new volume, which has no repository until its first backup there
+    if [ "$rc" -eq 10 ]; then
+      echo "no backups at $target" >&2
+      continue
+    elif [ "$rc" -ne 0 ]; then
+      echo "can't list backups at $target (restic exit $rc)" >&2
+      continue
+    fi
+    jq -r --arg source "$target" "$restore_time"'
+        def size: if . == null then "-" elif . >= 1073741824 then "\(. / 1073741824 * 10 | round / 10) GiB"
+          else "\(. / 1048576 | round) MiB" end;
+        .[]
+        | [(.time | restore_time), $source, .short_id, (.summary.total_bytes_processed | size),
+           # Only archives have names; they live on host archive.
+           (if .hostname == "archive" then .tags // [] | join(",") else "" end)]
+        | @tsv' <<<"$json"
+  done | sort -r | { printf 'TIME\tSOURCE\tSNAPSHOT\tSIZE\tNAME\n'; cat; } | column -t -s $'\t'
 }
