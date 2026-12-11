@@ -6,3 +6,11 @@ resources:
 - auths.sops.yaml
 - release.yaml
 - network-policy.yaml
+configMapGenerator:
+- name: snmp-exporter-modules
+  namespace: snmp-exporter
+  files:
+  - modules.yml
+  options:
+    # The HelmRelease mounts it by name, which kustomize can't rewrite
+    disableNameSuffixHash: true
