@@ -239,6 +239,36 @@ spec:
       resources:
         requests: { cpu: 25m, memory: 64Mi }
         limits: { memory: 128Mi }
+      # Each volume's last successful backup, named and labelled as the hosts' (BAK-011)
+      customResourceState:
+        enabled: true
+        config:
+          kind: CustomResourceStateMetrics
+          spec:
+            resources:
+            - groupVersionKind: { group: volsync.backube, version: v1alpha1, kind: ReplicationSource }
+              metricNamePrefix: ""
+              labelsFromPath:
+                service: [metadata, namespace]
+                volume: [spec, sourcePVC]
+                target: [metadata, labels, homelab/backup-target]
+              metrics:
+              - name: backup_last_success_timestamp_seconds
+                help: When the volume last backed up to the target.
+                each:
+                  type: Gauge
+                  gauge: { path: [status, lastSyncTime] }
+              # So the overdue alert can skip a suspended service
+              - name: backup_paused
+                help: Whether the volume's backups to the target are paused.
+                each:
+                  type: Gauge
+                  gauge: { path: [spec, paused], nilIsZero: true }
+      rbac:
+        extraRules:
+        - apiGroups: [volsync.backube]
+          resources: [replicationsources]
+          verbs: [list, watch]
 
     grafana:
       replicas: ${REPLICAS:=1}
