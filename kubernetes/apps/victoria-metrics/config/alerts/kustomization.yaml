@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
 - KubePodCrashLooping.yaml
 - PushoverDeliveryFailed.yaml
+- VolumeBackupOverdue.yaml
