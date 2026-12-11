@@ -12,10 +12,16 @@ spec:
   values:
     fullnameOverride: snmp-exporter
 
-    # Stock modules from the image, plus the v3 auths from the Secret.
+    # Stock modules from the image, our own modules, and the v3 auths from the Secret.
     extraArgs:
     - --config.file=/etc/snmp_exporter/snmp.yml
+    - --config.file=/etc/snmp_exporter/modules/modules.yml
     - --config.file=/etc/snmp_exporter/auths/auths.yml
+    extraConfigmapMounts:
+    - name: modules
+      mountPath: /etc/snmp_exporter/modules
+      configMap: snmp-exporter-modules
+      readOnly: true
     extraSecretMounts:
     - name: auths
       mountPath: /etc/snmp_exporter/auths
@@ -23,15 +29,19 @@ spec:
       readOnly: true
       defaultMode: 0440
 
-    # Kubelet updates the mounted auths in place (no subPath), but the exporter
-    # only rereads them on a reload, so this sidecar posts /-/reload on a change.
+    # Kubelet updates the mounted auths and modules in place (no subPath), but the
+    # exporter only rereads them on a reload, so this sidecar posts /-/reload on a change.
     configmapReload:
       enabled: true
       extraArgs:
       - --watched-dir=/etc/snmp_exporter/auths
+      - --watched-dir=/etc/snmp_exporter/modules
       extraVolumeMounts:
       - name: auths
         mountPath: /etc/snmp_exporter/auths
+        readOnly: true
+      - name: modules
+        mountPath: /etc/snmp_exporter/modules
         readOnly: true
       containerSecurityContext:
         # The image's nobody user, as a number so runAsNonRoot can verify it.

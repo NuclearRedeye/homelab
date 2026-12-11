@@ -60,7 +60,7 @@ spec:
     - action: drop
       sourceLabels: [__name__]
       regex: sysOR.+
-  # Disk, RAID and SMART tables; the walk takes ~10s on the NAS's one core
+  # Disk, RAID and volume health, without SMART; see kubernetes/apps/snmp-exporter/app/modules.yml
   - targets:
     - ${NAS_IP}
     path: /snmp
@@ -68,7 +68,7 @@ spec:
     scrapeTimeout: 30s
     params:
       auth: [nas_v3]
-      module: [synology]
+      module: [synology_health]
     relabelConfigs:
     - sourceLabels: [__address__]
       targetLabel: __param_target
@@ -76,6 +76,26 @@ spec:
       replacement: snmp-exporter.snmp-exporter.svc:9116
     - targetLabel: instance
       replacement: nas
-    # Keeps this endpoint's up and scrape_* series apart from the 60s one
+    # Keeps each NAS endpoint's up and scrape_* series apart
     - targetLabel: module
-      replacement: synology
+      replacement: synology_health
+  # SMART once a day, just after the 01:00 UTC backups have woken the disks
+  - targets:
+    - ${NAS_IP}
+    path: /snmp
+    interval: 24h
+    scrapeTimeout: 60s
+    vm_scrape_params:
+      scrape_offset: 1h5m
+    params:
+      auth: [nas_v3]
+      module: [synology_smart]
+    relabelConfigs:
+    - sourceLabels: [__address__]
+      targetLabel: __param_target
+    - targetLabel: __address__
+      replacement: snmp-exporter.snmp-exporter.svc:9116
+    - targetLabel: instance
+      replacement: nas
+    - targetLabel: module
+      replacement: synology_smart
