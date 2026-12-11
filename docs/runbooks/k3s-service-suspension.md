@@ -24,7 +24,7 @@ Stopping a service and pausing its backups without losing its data, so it can be
 
 ### Suspend
 
-1. Optional: if you might want today's data back, archive it now using the [service backups](service-backups.md#archive-a-backup) runbook. It can't archive once backups are paused.
+1. Optional: if you might want today's data back, archive it now using the [service backups](k3s-service-backups.md#archive-a-backup) runbook. It can't archive once backups are paused.
 2. In `kubernetes/apps/<service>/ks.yaml`, add these two lines to `postBuild.substitute`...
 
    ```yaml
@@ -40,7 +40,7 @@ Stopping a service and pausing its backups without losing its data, so it can be
 
 ### Resume
 
-1. If the service's volume was deleted while it was suspended, restore it first, using the [service recovery](service-recovery.md) runbook. Otherwise its first backup would be of an empty volume.
+1. If the service's volume was deleted while it was suspended, restore it first, using the [service recovery](k3s-service-recovery.md) runbook. Otherwise its first backup would be of an empty volume.
 2. Delete these two lines from `kubernetes/apps/<service>/ks.yaml`. Don't set them to `"1"` or `"false"`, which would stop the cluster's own `VOLSYNC_PAUSED` pausing backups during a rebuild.
 
    ```yaml

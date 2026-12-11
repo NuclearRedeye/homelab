@@ -12,7 +12,7 @@ Listing a service's backups, taking one now, and keeping one as a named archive 
 ## When Not to Use
 
 - You need to take a daily, weekly or monthly backup. These run automatically every night, to the NAS at 01:00 UTC and the cloud at 02:00 UTC.
-- You want to restore a backup. Use the [service recovery](service-recovery.md) runbook instead.
+- You want to restore a backup. Use the [service recovery](k3s-service-recovery.md) runbook instead.
 
 ## Before You Start
 

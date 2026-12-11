@@ -10,7 +10,7 @@ Bringing back a service's cloud backups from a Storage Box snapshot, after they'
 
 ## When Not to Use
 
-- The NAS still has the backup you need. Restore from it using the [service recovery](service-recovery.md) runbook instead.
+- The NAS still has the backup you need. Restore from it using the [service recovery](k3s-service-recovery.md) runbook instead.
 
 ## Before You Start
 
@@ -78,7 +78,7 @@ This can't be undone. It rolls back everything on the Storage Box, every sub-acc
 
 Skip this if the service's own data is fine, and only its backups were lost.
 
-1. Restore it from the cloud, adding `--source cloud`, using the [service recovery](service-recovery.md) runbook.
+1. Restore it from the cloud, adding `--source cloud`, using the [service recovery](k3s-service-recovery.md) runbook.
 
 ## Verify
 
