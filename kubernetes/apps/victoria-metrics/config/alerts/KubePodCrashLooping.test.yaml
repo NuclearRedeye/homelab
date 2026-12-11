@@ -1,0 +1,46 @@
+tests:
+- interval: 1m
+  input_series:
+  # Crash looping throughout.
+  - series: 'kube_pod_container_status_waiting_reason{job="kube-state-metrics", namespace="default", pod="steady-0", container="app", reason="CrashLoopBackOff"}'
+    values: '1x30'
+  # Runs briefly between back-offs, so the series comes and goes.
+  - series: 'kube_pod_container_status_waiting_reason{job="kube-state-metrics", namespace="default", pod="flapping-0", container="app", reason="CrashLoopBackOff"}'
+    values: '1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _'
+  # Recovers after 7 minutes, before the 15-minute hold.
+  - series: 'kube_pod_container_status_waiting_reason{job="kube-state-metrics", namespace="default", pod="recovers-0", container="app", reason="CrashLoopBackOff"}'
+    values: '1x7'
+  # Waiting for another reason.
+  - series: 'kube_pod_container_status_waiting_reason{job="kube-state-metrics", namespace="default", pod="pulling-0", container="app", reason="ImagePullBackOff"}'
+    values: '1x30'
+  alert_rule_test:
+  - eval_time: 14m
+    groupname: services
+    alertname: KubePodCrashLooping
+    exp_alerts: []
+  - eval_time: 16m
+    groupname: services
+    alertname: KubePodCrashLooping
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: kube-state-metrics
+        namespace: default
+        pod: steady-0
+        container: app
+        reason: CrashLoopBackOff
+      exp_annotations:
+        summary: A container is crash looping.
+        description: "Container app in pod default/steady-0 has been in CrashLoopBackOff for 15 minutes; check its logs from the last run."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodCrashLooping.md
+    - exp_labels:
+        severity: warning
+        job: kube-state-metrics
+        namespace: default
+        pod: flapping-0
+        container: app
+        reason: CrashLoopBackOff
+      exp_annotations:
+        summary: A container is crash looping.
+        description: "Container app in pod default/flapping-0 has been in CrashLoopBackOff for 15 minutes; check its logs from the last run."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodCrashLooping.md
