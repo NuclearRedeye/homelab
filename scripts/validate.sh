@@ -15,6 +15,10 @@ echo "Checking alert rules follow the conventions"
 echo "Testing alert rules"
 ../scripts/test-alerts.sh
 
+# Not kubernetes/, but the only repo-wide checks CI runs
+echo "Checking Docker services keep their data in labelled volumes"
+../scripts/check-volumes.sh
+
 # Schemas for the Flux version in the repo, not the CLI's, so Renovate bumps
 # validate against what will actually run.
 version=$(sed -n 's/^# Flux Version: //p' flux-system/gotk-components.yaml)
