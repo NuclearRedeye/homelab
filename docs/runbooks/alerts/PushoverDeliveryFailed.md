@@ -50,4 +50,4 @@ Activate the dev shell first. `nix develop`.
    - **Pushover outage:** wait for it to recover. Nothing to change.
    - **Network:** check the cluster's DNS and outbound HTTPS from a pod, and the router's firewall.
 
-3. The alert resolves by itself 10 minutes after the last failure. No email is sent when it does, so check Alertmanager's UI to see it go.
+3. The alert resolves by itself 10 minutes after the last failure, and a resolved email follows.
