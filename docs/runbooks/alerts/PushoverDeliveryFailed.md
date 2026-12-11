@@ -2,7 +2,7 @@
 
 ## Meaning
 
-Alertmanager gave up delivering at least one notification to Pushover in the last 10 minutes, after its own retries. The notification is lost: Alertmanager doesn't resend it until the alert's next repeat.
+Alertmanager failed to deliver at least one notification to Pushover in the last 10 minutes, after its own retries. The notification hasn't arrived; Alertmanager tries again every 5 minutes until Pushover works, so this keeps firing through a lasting outage.
 
 This alert is sent by email only, as Pushover is what failed. Rule: [PushoverDeliveryFailed.yaml](../../../kubernetes/apps/victoria-metrics/config/alerts/PushoverDeliveryFailed.yaml).
 
@@ -25,12 +25,12 @@ Activate the dev shell first. `nix develop`.
 
    The error includes Pushover's HTTP status:
 
-   - `400` or `401` mentioning the token or user: the key is wrong, or was revoked or reset.
+   - `400` naming the token or user: the key is wrong, or was revoked or reset.
    - `429`: the app's monthly message limit is used up.
    - `5xx`, or a timeout: Pushover is having problems. Check [status.pushover.net](https://status.pushover.net).
    - A DNS or connection error: the cluster can't reach `api.pushover.net`.
 
-3. Optional: check it's still failing, as this alert stays firing for 10 minutes after the last failure. In Grafana's Explore, `increase(alertmanager_notifications_failed_total{integration="pushover"}[10m])` should be rising if it is.
+3. Optional: check it's still failing, as this alert stays firing for 10 minutes after the last failure. In Grafana's Explore, `alertmanager_notifications_failed_total{integration="pushover"}` goes up every 5 minutes while it is, and stays flat once fixed.
 
 ## Mitigation
 
@@ -44,14 +44,10 @@ Activate the dev shell first. `nix develop`.
      sops kubernetes/apps/victoria-metrics/app/alertmanager-delivery.sops.yaml
      ```
 
-     Commit and push, then restart Alertmanager so it reads the new keys. It's down for a few seconds, and keeps its silences.
-
-     ```sh
-     kubectl -n victoria-metrics delete pod -l app.kubernetes.io/name=vmalertmanager
-     ```
+     Commit and push. Once Flux applies it, Alertmanager reads the new keys within a couple of minutes, so don't restart it: it has no storage, and a restart loses every silence.
 
    - **Message limit:** find what's sending so many, usually one alert flapping or repeating too often, and fix or silence it. The limit resets at the start of the month.
    - **Pushover outage:** wait for it to recover. Nothing to change.
    - **Network:** check the cluster's DNS and outbound HTTPS from a pod, and the router's firewall.
 
-3. The alert resolves by itself 10 minutes after the last failure.
+3. The alert resolves by itself 10 minutes after the last failure. No email is sent when it does, so check Alertmanager's UI to see it go.

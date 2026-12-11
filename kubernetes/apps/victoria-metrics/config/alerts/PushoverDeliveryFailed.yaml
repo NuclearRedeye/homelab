@@ -1,7 +1,7 @@
 # When Alertmanager gives up on a notification to Pushover, send a critical.
 # Critical as Pushover carries every other alert, so while it fails nothing else reaches me.
-# The counter only moves once retries are spent, so one failure is a lost notification.
-# The 10-minute window keeps it firing long enough to be sent; no `for`, as each failure counts.
+# The counter moves once retries are spent, or at once for errors that can't be retried, so one failure counts.
+# 10 minutes is over twice the 5-minute retry (group_interval), so a lasting outage keeps it firing rather than flapping.
 # Alertmanager can't fall back to email per notification, so this routes to email only in the HelmRelease.
 apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMRule

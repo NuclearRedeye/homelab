@@ -23,8 +23,19 @@ tests:
         summary: Alertmanager failed to deliver to Pushover.
         description: "1 Pushover notifications failed in the last 10 minutes; check Alertmanager's logs for the reason."
         runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/PushoverDeliveryFailed.md
-  # Resolves once the failure is out of the window.
-  - eval_time: 25m
+  # Pins the 10-minute window: still firing at its edge, resolved just after.
+  - eval_time: 20m
+    groupname: infrastructure
+    alertname: PushoverDeliveryFailed
+    exp_alerts:
+    - exp_labels:
+        severity: critical
+        integration: pushover
+      exp_annotations:
+        summary: Alertmanager failed to deliver to Pushover.
+        description: "1 Pushover notifications failed in the last 10 minutes; check Alertmanager's logs for the reason."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/PushoverDeliveryFailed.md
+  - eval_time: 21m
     groupname: infrastructure
     alertname: PushoverDeliveryFailed
     exp_alerts: []
