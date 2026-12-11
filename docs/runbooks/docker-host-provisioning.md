@@ -20,6 +20,13 @@ Setting up a NixOS host to run Docker services. The end state is the host backin
 
 ## Steps
 
+### Telemetry
+
+The backup module brings in node-exporter, which reports each volume's last successful backup.
+
+1. Issue the host's node-exporter certificate into its secrets using `scripts/telemetry-cert.sh host <host>`.
+2. Add `<host>.${LAN_DOMAIN}:9100` to the targets in `kubernetes/apps/victoria-metrics/config/node-exporter-scrape.yaml`.
+
 ### Backups
 
 Each host has its own user at each target, limited to its own folder.

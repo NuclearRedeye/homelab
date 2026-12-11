@@ -51,6 +51,7 @@ let
       RESTIC_CACHE_DIR = "/var/cache/docker-volume-backup";
       # Remotes come from RCLONE_CONFIG_*; this stops rclone hunting for a home directory
       RCLONE_CONFIG = "/dev/null";
+      BACKUP_METRICS_DIR = config.homelab.telemetry.textfileDir;
     };
     text = lib.concatStringsSep "\n" [ useTarget (builtins.readFile ./docker-volume-lib.sh) (builtins.readFile ./${name}.sh) ];
   };
@@ -89,6 +90,9 @@ let
   };
 in
 {
+  # Serves each volume's last successful backup (BAK-011)
+  imports = [ ./node-exporter.nix ];
+
   options.homelab.dockerVolumeBackup.cloudUser = lib.mkOption {
     type = lib.types.str;
     example = "u123456-sub1";
