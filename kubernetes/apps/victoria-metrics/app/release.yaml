@@ -347,6 +347,11 @@ spec:
 
     defaultRules:
       groups:
+        # Replaced by the repo's own rules in config/alerts/ (#311).
+        kubernetes-apps:
+          rules:
+            KubePodCrashLooping:
+              enabled: false
         node.rules:
           rules:
             # Joins node-exporter to its pods, which don't exist when it runs on the hosts; nothing reads it.
