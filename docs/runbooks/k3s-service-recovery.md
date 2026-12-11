@@ -10,6 +10,7 @@ Restoring a service's volume from a backup, replacing everything on it. The end 
 
 ## When Not to Use
 
+- The service runs in Docker on a host, such as a Pi-hole. Use the [Docker service recovery](docker-service-recovery.md) runbook instead.
 - You want to take or list backups. Use the [service backups](k3s-service-backups.md) runbook instead.
 - The whole cluster has been lost. Use the cluster disaster recovery runbook (#222), which links back here for each service.
 - The backup you need is missing at both targets, or the cloud's are damaged. Use the [cloud backup recovery](cloud-backup-recovery.md) runbook first.
