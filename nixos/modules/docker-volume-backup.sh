@@ -65,9 +65,12 @@ else
   IFS='|' read -ra targets <<<"$BACKUP_TARGETS"
 fi
 
-# Backs up the volume to each target in turn, stopping its running containers once for all of them
+# Backs up the volume to each target in turn, stopping its running containers once for all of them.
+# Sets backed_up to when each target it succeeded at finished.
+declare -A backed_up
 backup_volume() {
   local name=$1 mountpoint target repo rc=0
+  backed_up=()
   mountpoint=$(docker volume inspect --format '{{.Mountpoint}}' "$name") || return 1
   # Open every repository first, so an unreachable target doesn't stop the service for nothing
   for target in "${targets[@]}"; do
@@ -86,10 +89,14 @@ backup_volume() {
       rc=1
       break
     fi
+    backed_up[$target]=$(date +%s)
   done
 
   # Start them before moving on, so services sharing a role are never down together
-  start_containers || rc=1
+  if ! start_containers; then
+    echo "failed to start the containers of volume $name" >&2
+    rc=1
+  fi
   return "$rc"
 }
 
@@ -107,21 +114,76 @@ forget_old() {
   done
 }
 
+# Each target's last successful backup of each volume, for node-exporter to serve (BAK-011)
+metrics_file() {
+  echo "$BACKUP_METRICS_DIR/docker-volume-backup-$1.prom"
+}
+
+# The volume's labels, from its repository path so the two never disagree
+metric_labels() {
+  local path
+  path=$(repo_path "$1") || return 1
+  if [[ $path == */* ]]; then
+    echo "service=\"${path%%/*}\",volume=\"${path#*/}\""
+  else
+    echo "service=\"\",volume=\"$path\""
+  fi
+}
+
+# Moved into place, so node-exporter never reads half a file
+write_metrics() {
+  local file
+  file=$(metrics_file "$1")
+  {
+    echo "# HELP backup_last_success_timestamp_seconds When the volume last backed up to the target."
+    echo "# TYPE backup_last_success_timestamp_seconds gauge"
+    printf '%s' "$2"
+  } >"$file.tmp"
+  mv "$file.tmp" "$file"
+}
+
+# The time in the target's file for the series the label selector picks, if there is one
+last_success() {
+  grep -F "backup_last_success_timestamp_seconds{$2} " "$(metrics_file "$1")" 2>/dev/null | cut -d' ' -f2 || true
+}
+
+# Every other series in the target's file
+other_metrics() {
+  grep '^backup_last_success_timestamp_seconds{' "$(metrics_file "$1")" 2>/dev/null | grep -vF "{$2} " || true
+}
+
 if $all; then
   take_lock
-  # TODO(#167): Report each result the way the cluster's backups do; for now it's journal lines and the unit's exit status
   volumes=$(docker volume ls --quiet --filter label=homelab.backup=true)
+  echo "Backing up $(wc -w <<<"$volumes") volumes to ${targets[*]}"
   failed=0
+  # Rewritten whole, so a volume no longer backed up drops out
+  declare -A metrics
   for name in $volumes; do
-    if ! backup_volume "$name"; then
-      echo "failed to back up volume $name to ${targets[*]}" >&2
+    backup_volume "$name" || failed=1
+    labels=$(metric_labels "$name") || { failed=1; continue; }
+    for target in "${targets[@]}"; do
+      selector="$labels,target=\"$target\""
+      last=${backed_up[$target]:-}
+      if [ -n "$last" ]; then
+        echo "backed up volume $name to $target"
+      else
+        echo "failed to back up volume $name to $target" >&2
+        # Keeps its last success, so the overdue alert counts from there
+        last=$(last_success "$target" "$selector")
+      fi
+      if [ -n "$last" ]; then
+        metrics[$target]+="backup_last_success_timestamp_seconds{$selector} $last"$'\n'
+      fi
+    done
+    # Only once every target has the new backup, so a failing target keeps its old ones
+    if [ ${#backed_up[@]} -eq ${#targets[@]} ] && ! forget_old "$name"; then
+      echo "failed to forget old snapshots of volume $name" >&2
       failed=1
-    elif ! forget_old "$name"; then
-      echo "backed up volume $name to ${targets[*]}, but failed to forget old snapshots" >&2
-      failed=1
-    else
-      echo "backed up volume $name to ${targets[*]}"
     fi
+  done
+  for target in "${targets[@]}"; do
+    write_metrics "$target" "${metrics[$target]:-}"
   done
   exit "$failed"
 fi
@@ -173,7 +235,15 @@ EOF
   confirm
 fi
 
-if ! backup_volume "$volume"; then
+rc=0
+backup_volume "$volume" || rc=1
+# Even if another target failed, so a backup by hand after a failed night clears the alert
+labels=$(metric_labels "$volume")
+for target in "${!backed_up[@]}"; do
+  selector="$labels,target=\"$target\""
+  write_metrics "$target" "$(other_metrics "$target" "$selector"; echo "backup_last_success_timestamp_seconds{$selector} ${backed_up[$target]}")"$'\n'
+done
+if [ "$rc" -ne 0 ]; then
   echo "failed to back up volume $volume to ${targets[*]}" >&2
   exit 1
 fi
