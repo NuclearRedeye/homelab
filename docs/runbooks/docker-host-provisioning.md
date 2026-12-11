@@ -34,7 +34,7 @@ Each host has its own user at each target, limited to its own folder.
    cat ~/.ssh/<host>-volsync-cloud.id_ed25519.pub | ssh -p 23 <sub-account>@<sub-account>.your-storagebox.de install-ssh-key
    ```
 
-6. Keep both keys in Bitwarden. Check each logs in with `sftp`, without a password, and can only see its own folder.
+6. Keep both keys in the password manager. Check each logs in with `sftp`, without a password, and can only see its own folder.
 7. If the host isn't on the NAS's network, allow it TCP 22 to the NAS at the router.
 8. Add the keys and restic passwords to the host's secrets using...
 
