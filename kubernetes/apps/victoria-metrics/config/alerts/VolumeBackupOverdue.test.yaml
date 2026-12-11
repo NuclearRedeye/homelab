@@ -1,0 +1,50 @@
+tests:
+- interval: 1h
+  input_series:
+  # vmalert-tool's clock starts at 2000-01-01, 946684800.
+  # A host volume whose last success was at the start.
+  - series: 'backup_last_success_timestamp_seconds{job="node-exporter", instance="grimlock", service="pihole-trusted", volume="data", target="nas"}'
+    values: '946684800x30'
+  # A host volume backed up every hour.
+  - series: 'backup_last_success_timestamp_seconds{job="node-exporter", instance="grimlock", service="pihole-restricted", volume="data", target="nas"}'
+    values: '946684800+3600x30'
+  # A cluster volume whose last success was at the start, from kube-state-metrics' pod.
+  - series: 'backup_last_success_timestamp_seconds{job="kube-state-metrics", instance="10.42.2.145:8080", customresource_kind="ReplicationSource", service="grafana", volume="grafana", target="cloud"}'
+    values: '946684800x30'
+  - series: 'backup_paused{job="kube-state-metrics", instance="10.42.2.145:8080", customresource_kind="ReplicationSource", service="grafana", volume="grafana", target="cloud"}'
+    values: '0x30'
+  # The same, but paused.
+  - series: 'backup_last_success_timestamp_seconds{job="kube-state-metrics", instance="10.42.2.145:8080", customresource_kind="ReplicationSource", service="grafana", volume="grafana", target="nas"}'
+    values: '946684800x30'
+  - series: 'backup_paused{job="kube-state-metrics", instance="10.42.2.145:8080", customresource_kind="ReplicationSource", service="grafana", volume="grafana", target="nas"}'
+    values: '1x30'
+  alert_rule_test:
+  - eval_time: 25h
+    groupname: services
+    alertname: VolumeBackupOverdue
+    exp_alerts: []
+  - eval_time: 27h
+    groupname: services
+    alertname: VolumeBackupOverdue
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: node-exporter
+        instance: grimlock
+        service: pihole-trusted
+        volume: data
+        target: nas
+      exp_annotations:
+        summary: A volume's backups are overdue.
+        description: "Volume data of pihole-trusted last backed up to nas 1d 3h 0m 0s ago; check its last run's logs."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/VolumeBackupOverdue.md
+    - exp_labels:
+        severity: warning
+        job: kube-state-metrics
+        service: grafana
+        volume: grafana
+        target: cloud
+      exp_annotations:
+        summary: A volume's backups are overdue.
+        description: "Volume grafana of grafana last backed up to cloud 1d 3h 0m 0s ago; check its last run's logs."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/VolumeBackupOverdue.md
