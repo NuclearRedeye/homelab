@@ -10,7 +10,7 @@ Restoring a service's volume from a backup, replacing everything on it. The end 
 
 ## When Not to Use
 
-- You want to take or list backups. Use the [service backups](service-backups.md) runbook instead.
+- You want to take or list backups. Use the [service backups](k3s-service-backups.md) runbook instead.
 - The whole cluster has been lost. Use the cluster disaster recovery runbook (#222), which links back here for each service.
 - The backup you need is missing at both targets, or the cloud's are damaged. Use the [cloud backup recovery](cloud-backup-recovery.md) runbook first.
 
@@ -34,7 +34,7 @@ Restoring a service's volume from a backup, replacing everything on it. The end 
 
    Pick the `TIME` of the backup to restore, or an archive's `NAME`. Restore from the NAS if it has the backup you want, as it's faster; use `cloud` if it doesn't, or the NAS is down.
 
-2. Optional: if you might want the service's current data back later, archive it first using the [service backups](service-backups.md#archive-a-backup) runbook. The restore is backed up as soon as it finishes, replacing that day's earlier backup at each target.
+2. Optional: if you might want the service's current data back later, archive it first using the [service backups](k3s-service-backups.md#archive-a-backup) runbook. The restore is backed up as soon as it finishes, replacing that day's earlier backup at each target.
 
 ### Restore
 

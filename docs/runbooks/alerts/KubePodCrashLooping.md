@@ -43,7 +43,7 @@ Activate the dev shell first. `nix develop`. Take `<namespace>`, `<pod>` and `<c
 
 ## Mitigation
 
-1. Optional: if it'll take a while to fix, silence the alert in Alertmanager's UI, or stop the service briefly as the [service suspension](../service-suspension.md#when-not-to-use) runbook describes.
+1. Optional: if it'll take a while to fix, silence the alert in Alertmanager's UI, or stop the service briefly as the [service suspension](../k3s-service-suspension.md#when-not-to-use) runbook describes.
 
 2. Fix the cause found above:
 
