@@ -5,6 +5,9 @@ kind: ReplicationSource
 metadata:
   name: ${VOLSYNC_CLAIM:=${APP}}-nas
   namespace: ${APP}
+  # Labels its backup metrics (kubernetes/apps/victoria-metrics/app/release.yaml)
+  labels:
+    homelab/backup-target: nas
 spec:
   sourcePVC: ${VOLSYNC_CLAIM:=${APP}}
   paused: ${VOLSYNC_PAUSED}
@@ -39,6 +42,8 @@ kind: ReplicationSource
 metadata:
   name: ${VOLSYNC_CLAIM:=${APP}}-cloud
   namespace: ${APP}
+  labels:
+    homelab/backup-target: cloud
 spec:
   sourcePVC: ${VOLSYNC_CLAIM:=${APP}}
   paused: ${VOLSYNC_PAUSED}
