@@ -1,0 +1,37 @@
+# When a container was OOM-killed in the last hour, send a warning.
+# A warning, as memory limits are first guesses and a kill means one is too low; it can wait for the morning.
+# No for, as a kill is a one-off; an hour matches KubePodCrashLooping's restart count, so the mute covers it.
+# Uses the kill's own timestamp rather than the restart counter, which kube-state-metrics moving can upset.
+# max by merges the old and new series while kube-state-metrics moves.
+# Job pods that don't restart are left to KubeJobFailed.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: kube-container-oom-killed
+  namespace: victoria-metrics
+spec:
+  groups:
+  - name: services
+    rules:
+    - alert: KubeContainerOOMKilled
+      expr: |
+        max by (namespace, pod, container) (
+          (
+            kube_pod_container_status_last_terminated_reason{job="kube-state-metrics", reason="OOMKilled"} == 1
+            and on (namespace, pod, container)
+            kube_pod_container_status_last_terminated_timestamp{job="kube-state-metrics"} > time() - 3600
+          )
+          or
+          (
+            kube_pod_init_container_status_last_terminated_reason{job="kube-state-metrics", reason="OOMKilled"} == 1
+            and on (namespace, pod, container)
+            kube_pod_init_container_status_last_terminated_timestamp{job="kube-state-metrics"} > time() - 3600
+          )
+        )
+        * on (namespace, pod) group_left (node) topk by (namespace, pod) (1, kube_pod_info{job="kube-state-metrics"})
+      labels:
+        severity: warning
+      annotations:
+        summary: A container was OOM-killed.
+        description: "Container {{ $labels.container }} in pod {{ $labels.namespace }}/{{ $labels.pod }} on node {{ $labels.node }} was OOM-killed, at its memory limit or with the node out of memory; check what grew."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeContainerOOMKilled.md

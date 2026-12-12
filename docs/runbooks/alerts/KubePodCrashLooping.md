@@ -20,7 +20,7 @@ Activate the dev shell first. `nix develop`. Take `<namespace>`, `<pod>` and `<c
 
    Under the container, `Last State: Terminated` gives the `Reason` and `Exit Code`, and `Events` at the bottom shows probe failures or mount errors.
 
-   - `OOMKilled`, exit code `137`: it ran out of memory. `KubeContainerOOMKilled` covers this too.
+   - `OOMKilled`, exit code `137`: it ran out of memory. `KubeContainerOOMKilled` mutes this alert while it fires, so see its [runbook](KubeContainerOOMKilled.md).
    - `Error` with a non-zero exit code: the app failed. Its logs say why.
    - `Liveness probe failed` events: the kubelet is killing it, either because the app is stuck or the probe is too strict.
 

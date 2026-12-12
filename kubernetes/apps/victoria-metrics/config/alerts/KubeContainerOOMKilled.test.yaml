@@ -1,0 +1,139 @@
+tests:
+- interval: 1m
+  input_series:
+  # OOM-killed at 10 minutes; vmalert-tool's clock starts at 2000-01-01, 946684800 in seconds.
+  - series: 'kube_pod_container_status_last_terminated_reason{job="kube-state-metrics", namespace="default", pod="recent-0", container="app", reason="OOMKilled"}'
+    values: '_x10 1x70'
+  - series: 'kube_pod_container_status_last_terminated_timestamp{job="kube-state-metrics", namespace="default", pod="recent-0", container="app"}'
+    values: '_x10 946685400x70'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="recent-0", node="slag"}'
+    values: '1x80'
+  # OOM-killed at 1 minute, so firing at 9 minutes and resolved an hour later.
+  - series: 'kube_pod_container_status_last_terminated_reason{job="kube-state-metrics", namespace="default", pod="old-0", container="app", reason="OOMKilled"}'
+    values: '_ 1x79'
+  - series: 'kube_pod_container_status_last_terminated_timestamp{job="kube-state-metrics", namespace="default", pod="old-0", container="app"}'
+    values: '_ 946684860x79'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="old-0", node="slag"}'
+    values: '1x80'
+  # Exited with an error at 10 minutes, not OOM-killed.
+  - series: 'kube_pod_container_status_last_terminated_reason{job="kube-state-metrics", namespace="default", pod="error-0", container="app", reason="Error"}'
+    values: '_x10 1x70'
+  - series: 'kube_pod_container_status_last_terminated_timestamp{job="kube-state-metrics", namespace="default", pod="error-0", container="app"}'
+    values: '_x10 946685400x70'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="error-0", node="slag"}'
+    values: '1x80'
+  # An init container OOM-killed at 10 minutes.
+  - series: 'kube_pod_init_container_status_last_terminated_reason{job="kube-state-metrics", namespace="default", pod="init-0", container="setup", reason="OOMKilled"}'
+    values: '_x10 1x70'
+  - series: 'kube_pod_init_container_status_last_terminated_timestamp{job="kube-state-metrics", namespace="default", pod="init-0", container="setup"}'
+    values: '_x10 946685400x70'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="init-0", node="slag"}'
+    values: '1x80'
+  # OOM-killed at 10 minutes; kube-state-metrics moves at 30, so old and new series overlap for a minute.
+  - series: 'kube_pod_container_status_last_terminated_reason{job="kube-state-metrics", instance="old", namespace="default", pod="moved-0", container="app", reason="OOMKilled"}'
+    values: '_x10 1x20'
+  - series: 'kube_pod_container_status_last_terminated_timestamp{job="kube-state-metrics", instance="old", namespace="default", pod="moved-0", container="app"}'
+    values: '_x10 946685400x20'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="moved-0", node="slag"}'
+    values: '1x80'
+  - series: 'kube_pod_container_status_last_terminated_reason{job="kube-state-metrics", instance="new", namespace="default", pod="moved-0", container="app", reason="OOMKilled"}'
+    values: '_x30 1x50'
+  - series: 'kube_pod_container_status_last_terminated_timestamp{job="kube-state-metrics", instance="new", namespace="default", pod="moved-0", container="app"}'
+    values: '_x30 946685400x50'
+  alert_rule_test:
+  - eval_time: 9m
+    groupname: services
+    alertname: KubeContainerOOMKilled
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: old-0
+        container: app
+        node: slag
+      exp_annotations:
+        summary: A container was OOM-killed.
+        description: "Container app in pod default/old-0 on node slag was OOM-killed, at its memory limit or with the node out of memory; check what grew."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeContainerOOMKilled.md
+  - eval_time: 30m
+    groupname: services
+    alertname: KubeContainerOOMKilled
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: old-0
+        container: app
+        node: slag
+      exp_annotations:
+        summary: A container was OOM-killed.
+        description: "Container app in pod default/old-0 on node slag was OOM-killed, at its memory limit or with the node out of memory; check what grew."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeContainerOOMKilled.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: recent-0
+        container: app
+        node: slag
+      exp_annotations:
+        summary: A container was OOM-killed.
+        description: "Container app in pod default/recent-0 on node slag was OOM-killed, at its memory limit or with the node out of memory; check what grew."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeContainerOOMKilled.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: init-0
+        container: setup
+        node: slag
+      exp_annotations:
+        summary: A container was OOM-killed.
+        description: "Container setup in pod default/init-0 on node slag was OOM-killed, at its memory limit or with the node out of memory; check what grew."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeContainerOOMKilled.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: moved-0
+        container: app
+        node: slag
+      exp_annotations:
+        summary: A container was OOM-killed.
+        description: "Container app in pod default/moved-0 on node slag was OOM-killed, at its memory limit or with the node out of memory; check what grew."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeContainerOOMKilled.md
+  - eval_time: 65m
+    groupname: services
+    alertname: KubeContainerOOMKilled
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: recent-0
+        container: app
+        node: slag
+      exp_annotations:
+        summary: A container was OOM-killed.
+        description: "Container app in pod default/recent-0 on node slag was OOM-killed, at its memory limit or with the node out of memory; check what grew."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeContainerOOMKilled.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: init-0
+        container: setup
+        node: slag
+      exp_annotations:
+        summary: A container was OOM-killed.
+        description: "Container setup in pod default/init-0 on node slag was OOM-killed, at its memory limit or with the node out of memory; check what grew."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeContainerOOMKilled.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: moved-0
+        container: app
+        node: slag
+      exp_annotations:
+        summary: A container was OOM-killed.
+        description: "Container app in pod default/moved-0 on node slag was OOM-killed, at its memory limit or with the node out of memory; check what grew."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeContainerOOMKilled.md
+  - eval_time: 75m
+    groupname: services
+    alertname: KubeContainerOOMKilled
+    exp_alerts: []
