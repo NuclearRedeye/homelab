@@ -39,19 +39,15 @@
     useSystemdActivation = true;
 
     secrets = {
-      pihole_admin_password.reloadUnits = [ "pihole-trusted.service" "pihole-restricted.service" ];
-
       # Whole-file secrets: written out verbatim and consumed as env files.
       "pihole-env-trusted" = {
         format = "binary";
         sopsFile = ../../../secrets/pihole-env-trusted;
-        reloadUnits = [ "pihole-trusted.service" ];
       };
 
       "pihole-env-restricted" = {
         format = "binary";
         sopsFile = ../../../secrets/pihole-env-restricted;
-        reloadUnits = [ "pihole-restricted.service" ];
       };
 
       "pihole-net" = {
