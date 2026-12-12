@@ -42,7 +42,7 @@ spec:
     scrapeTimeout: 10s
     params:
       auth: [nas_v3]
-      module: [system, if_mib, ucd_la_table]
+      module: [system, if_mib, ucd_la_table, ucd_memory, ucd_system_stats]
     relabelConfigs:
     - sourceLabels: [__address__]
       targetLabel: __param_target
