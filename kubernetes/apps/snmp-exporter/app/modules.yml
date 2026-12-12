@@ -1,8 +1,7 @@
 # The image's stock synology module (snmp_exporter v0.31.0), split so SMART can be
 # walked rarely. Re-split if the stock one changes.
 modules:
-  # Only the RAID table: walking the others woke or kept awake the NAS disks (#305).
-  # raidStatus still shows a failed disk.
+  # Only the RAID table; raidStatus still shows a failed disk.
   synology_raid:
     walk:
     - 1.3.6.1.4.1.6574.3
