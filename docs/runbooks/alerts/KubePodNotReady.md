@@ -2,7 +2,7 @@
 
 ## Meaning
 
-A pod has not been ready for 15 minutes: stuck `Pending` or `Unknown`, or running but failing its readiness check. The alert's `namespace`, `pod` and `node` labels say which; `node` is missing if it was never scheduled. Crash looping pods raise `KubePodCrashLooping` instead, and Job pods are skipped. Rule: [KubePodNotReady.yaml](../../../kubernetes/apps/victoria-metrics/config/alerts/KubePodNotReady.yaml).
+A pod has not been ready for 15 minutes: stuck `Pending` or `Unknown`, or running but failing its readiness check. The alert's `namespace`, `pod` and `node` labels say which; `node` is missing if it was never scheduled. Pods with a container, or init container, restarted 3 or more times in the last hour raise `KubePodCrashLooping` instead, so after a crash loop that alert covers the pod for up to an hour, even if it then stays not ready for another reason. Job pods are skipped. Rule: [KubePodNotReady.yaml](../../../kubernetes/apps/victoria-metrics/config/alerts/KubePodNotReady.yaml).
 
 ## Impact
 
@@ -23,7 +23,7 @@ Activate the dev shell first. `nix develop`. Take `<namespace>` and `<pod>` from
    - `Pending` with `FailedScheduling`: no node can take it, from too little CPU or memory, a node selector or taint, or a volume that can't attach.
    - `Pending` with `ContainerCreating` and `FailedMount` or `FailedAttachVolume`: its volume isn't ready. Check the storage, as the [replicated storage](../replicated-storage.md) runbook describes.
    - `Pending` with `ImagePullBackOff` or `ErrImagePull`: the image tag is wrong, or the registry is down or rate limiting.
-   - `Init:CrashLoopBackOff` or `Init:Error`: an init container keeps failing. Read its logs with `kubectl -n <namespace> logs <pod> -c <init container> --previous`.
+   - `Init:Error`: an init container failed. Read its logs with `kubectl -n <namespace> logs <pod> -c <init container> --previous`. If it keeps restarting, `KubePodCrashLooping` takes over.
    - `Running` with `Readiness probe failed`: the app is up but not serving, often waiting on a dependency.
    - `Running` with no probe failures, `Unknown`, or `Terminating`, and many pods on the same `node` alerting at once: the node has stopped reporting. Check with `kubectl get nodes`; the node shows `NotReady`, and its own alerts should be firing.
 

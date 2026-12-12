@@ -23,9 +23,30 @@ tests:
     values: '1x30'
   - series: 'kube_pod_status_ready{job="kube-state-metrics", namespace="default", pod="crashing-0", condition="true"}'
     values: '0x30'
-  - series: 'kube_pod_container_status_waiting_reason{job="kube-state-metrics", namespace="default", pod="crashing-0", container="app", reason="CrashLoopBackOff"}'
-    values: '1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _'
+  - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics", namespace="default", pod="crashing-0", container="app"}'
+    values: '0+1x30'
   - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="crashing-0", node="slag"}'
+    values: '1x30'
+  # An init container crash looping, which KubePodCrashLooping reports instead.
+  - series: 'kube_pod_status_phase{job="kube-state-metrics", namespace="default", pod="init-crashing-0", phase="Pending"}'
+    values: '1x30'
+  - series: 'kube_pod_init_container_status_restarts_total{job="kube-state-metrics", namespace="default", pod="init-crashing-0", container="setup"}'
+    values: '0+1x30'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="init-crashing-0", node="slag"}'
+    values: '1x30'
+  # Crash looped, then recreated under the same name at 4 minutes and stuck Pending.
+  - series: 'kube_pod_status_phase{job="kube-state-metrics", namespace="default", pod="recreated-0", phase="Pending"}'
+    values: '1x30'
+  - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics", namespace="default", pod="recreated-0", container="app"}'
+    values: '0 1 2 3 0x26'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="recreated-0", node="slag"}'
+    values: '1x30'
+  # The same, with an init container.
+  - series: 'kube_pod_status_phase{job="kube-state-metrics", namespace="default", pod="recreated-init-0", phase="Pending"}'
+    values: '1x30'
+  - series: 'kube_pod_init_container_status_restarts_total{job="kube-state-metrics", namespace="default", pod="recreated-init-0", container="setup"}'
+    values: '0 1 2 3 0x26'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="recreated-init-0", node="slag"}'
     values: '1x30'
   # Ready again after 7 minutes, before the 15-minute hold.
   - series: 'kube_pod_status_phase{job="kube-state-metrics", namespace="default", pod="recovers-0", phase="Running"}'
@@ -82,4 +103,52 @@ tests:
       exp_annotations:
         summary: A pod isn't ready.
         description: "Pod default/unknown-0 has not been ready for 15 minutes; check its events and readiness probe."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodNotReady.md
+  - eval_time: 20m
+    groupname: services
+    alertname: KubePodNotReady
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: pending-0
+      exp_annotations:
+        summary: A pod isn't ready.
+        description: "Pod default/pending-0 has not been ready for 15 minutes; check its events and readiness probe."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodNotReady.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: unready-0
+        node: slag
+      exp_annotations:
+        summary: A pod isn't ready.
+        description: "Pod default/unready-0 has not been ready for 15 minutes; check its events and readiness probe."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodNotReady.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: unknown-0
+        node: swoop
+      exp_annotations:
+        summary: A pod isn't ready.
+        description: "Pod default/unknown-0 has not been ready for 15 minutes; check its events and readiness probe."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodNotReady.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: recreated-0
+        node: slag
+      exp_annotations:
+        summary: A pod isn't ready.
+        description: "Pod default/recreated-0 has not been ready for 15 minutes; check its events and readiness probe."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodNotReady.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: recreated-init-0
+        node: slag
+      exp_annotations:
+        summary: A pod isn't ready.
+        description: "Pod default/recreated-init-0 has not been ready for 15 minutes; check its events and readiness probe."
         runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodNotReady.md

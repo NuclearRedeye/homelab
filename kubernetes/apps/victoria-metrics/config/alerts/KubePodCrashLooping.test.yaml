@@ -1,46 +1,146 @@
 tests:
 - interval: 1m
   input_series:
-  # Crash looping throughout.
-  - series: 'kube_pod_container_status_waiting_reason{job="kube-state-metrics", namespace="default", pod="steady-0", container="app", reason="CrashLoopBackOff"}'
-    values: '1x30'
-  # Runs briefly between back-offs, so the series comes and goes.
-  - series: 'kube_pod_container_status_waiting_reason{job="kube-state-metrics", namespace="default", pod="flapping-0", container="app", reason="CrashLoopBackOff"}'
-    values: '1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _'
-  # Recovers after 7 minutes, before the 15-minute hold.
-  - series: 'kube_pod_container_status_waiting_reason{job="kube-state-metrics", namespace="default", pod="recovers-0", container="app", reason="CrashLoopBackOff"}'
-    values: '1x7'
-  # Waiting for another reason.
-  - series: 'kube_pod_container_status_waiting_reason{job="kube-state-metrics", namespace="default", pod="pulling-0", container="app", reason="ImagePullBackOff"}'
-    values: '1x30'
+  # Restarts every 5 minutes, as a fast loop does once back-off peaks.
+  - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics", namespace="default", pod="fast-0", container="app"}'
+    values: '0 0 0 0 0 1 1 1 1 1 2 2 2 2 2 3 3 3 3 3 4 4 4 4 4 5 5 5 5 5 6 6 6 6 6 7 7 7 7 7 8 8 8 8 8 9 9 9 9 9 10 10 10 10 10 11 11 11 11 11 12 12 12 12 12 13 13 13 13 13 14 14 14 14 14 15 15 15 15 15 16 16 16 16 16 17 17 17 17 17 18 18 18 18 18 19 19 19 19 19 20'
+  - series: 'kube_pod_container_info{job="kube-state-metrics", namespace="default", pod="fast-0", container="app"}'
+    values: '1x100'
+  # Restarts every 15 minutes, too slow to stay in CrashLoopBackOff.
+  - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics", namespace="default", pod="slow-0", container="app"}'
+    values: '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 6 6 6 6 6 6 6 6 6 6 6'
+  - series: 'kube_pod_container_info{job="kube-state-metrics", namespace="default", pod="slow-0", container="app"}'
+    values: '1x100'
+  # An init container restarting every 5 minutes.
+  - series: 'kube_pod_init_container_status_restarts_total{job="kube-state-metrics", namespace="default", pod="init-0", container="setup"}'
+    values: '0 0 0 0 0 1 1 1 1 1 2 2 2 2 2 3 3 3 3 3 4 4 4 4 4 5 5 5 5 5 6 6 6 6 6 7 7 7 7 7 8 8 8 8 8 9 9 9 9 9 10 10 10 10 10 11 11 11 11 11 12 12 12 12 12 13 13 13 13 13 14 14 14 14 14 15 15 15 15 15 16 16 16 16 16 17 17 17 17 17 18 18 18 18 18 19 19 19 19 19 20'
+  - series: 'kube_pod_init_container_info{job="kube-state-metrics", namespace="default", pod="init-0", container="setup"}'
+    values: '1x100'
+  # Restarts twice, as after a node reboot and a crash.
+  - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics", namespace="default", pod="twice-0", container="app"}'
+    values: '0 1 2x98'
+  - series: 'kube_pod_container_info{job="kube-state-metrics", namespace="default", pod="twice-0", container="app"}'
+    values: '1x100'
+  # Restarts every 25 minutes, slower than 3 an hour.
+  - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics", namespace="default", pod="slower-0", container="app"}'
+    values: '0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 4'
+  - series: 'kube_pod_container_info{job="kube-state-metrics", namespace="default", pod="slower-0", container="app"}'
+    values: '1x100'
+  # Crash loops, then is replaced by a pod with a new name.
+  - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics", namespace="default", pod="gone-0", container="app"}'
+    values: '0 0 0 0 0 1 1 1 1 1 2 2 2 2 2 3 3 3 3 3 4 4 4 4 4 5'
+  - series: 'kube_pod_container_info{job="kube-state-metrics", namespace="default", pod="gone-0", container="app"}'
+    values: '1x25'
+  # Crash loops, then is recreated under the same name at 40 minutes, as a StatefulSet's pod is.
+  - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics", namespace="default", pod="recreated-0", container="app"}'
+    values: '0 0 0 0 0 1 1 1 1 1 2 2 2 2 2 3 3 3 3 3 4 4 4 4 4 5 5 5 5 5 6 6 6 6 6 7 7 7 7 7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0'
+  - series: 'kube_pod_container_info{job="kube-state-metrics", namespace="default", pod="recreated-0", container="app"}'
+    values: '1x100'
+  # An init container doing the same.
+  - series: 'kube_pod_init_container_status_restarts_total{job="kube-state-metrics", namespace="default", pod="recreated-init-0", container="setup"}'
+    values: '0 0 0 0 0 1 1 1 1 1 2 2 2 2 2 3 3 3 3 3 4 4 4 4 4 5 5 5 5 5 6 6 6 6 6 7 7 7 7 7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0'
+  - series: 'kube_pod_init_container_info{job="kube-state-metrics", namespace="default", pod="recreated-init-0", container="setup"}'
+    values: '1x100'
+  # Restarted 4 times long ago; kube-state-metrics moves at 20 minutes, starting a new series at the same count.
+  - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics", instance="old", namespace="default", pod="moved-0", container="app"}'
+    values: '4x20'
+  - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics", instance="new", namespace="default", pod="moved-0", container="app"}'
+    values: '_x20 4x80'
   alert_rule_test:
-  - eval_time: 14m
+  - eval_time: 29m
     groupname: services
     alertname: KubePodCrashLooping
     exp_alerts: []
-  - eval_time: 16m
+  - eval_time: 31m
     groupname: services
     alertname: KubePodCrashLooping
     exp_alerts:
     - exp_labels:
         severity: warning
-        job: kube-state-metrics
         namespace: default
-        pod: steady-0
+        pod: fast-0
         container: app
-        reason: CrashLoopBackOff
       exp_annotations:
         summary: A container is crash looping.
-        description: "Container app in pod default/steady-0 has been in CrashLoopBackOff for 15 minutes; check its logs from the last run."
+        description: "Container app in pod default/fast-0 has restarted 3 or more times in the last hour; check its logs from the last run."
         runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodCrashLooping.md
     - exp_labels:
         severity: warning
-        job: kube-state-metrics
         namespace: default
-        pod: flapping-0
+        pod: recreated-0
         container: app
-        reason: CrashLoopBackOff
       exp_annotations:
         summary: A container is crash looping.
-        description: "Container app in pod default/flapping-0 has been in CrashLoopBackOff for 15 minutes; check its logs from the last run."
+        description: "Container app in pod default/recreated-0 has restarted 3 or more times in the last hour; check its logs from the last run."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodCrashLooping.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: init-0
+        container: setup
+      exp_annotations:
+        summary: A container is crash looping.
+        description: "Container setup in pod default/init-0 has restarted 3 or more times in the last hour; check its logs from the last run."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodCrashLooping.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: recreated-init-0
+        container: setup
+      exp_annotations:
+        summary: A container is crash looping.
+        description: "Container setup in pod default/recreated-init-0 has restarted 3 or more times in the last hour; check its logs from the last run."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodCrashLooping.md
+  - eval_time: 59m
+    groupname: services
+    alertname: KubePodCrashLooping
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: fast-0
+        container: app
+      exp_annotations:
+        summary: A container is crash looping.
+        description: "Container app in pod default/fast-0 has restarted 3 or more times in the last hour; check its logs from the last run."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodCrashLooping.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: init-0
+        container: setup
+      exp_annotations:
+        summary: A container is crash looping.
+        description: "Container setup in pod default/init-0 has restarted 3 or more times in the last hour; check its logs from the last run."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodCrashLooping.md
+  - eval_time: 90m
+    groupname: services
+    alertname: KubePodCrashLooping
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: fast-0
+        container: app
+      exp_annotations:
+        summary: A container is crash looping.
+        description: "Container app in pod default/fast-0 has restarted 3 or more times in the last hour; check its logs from the last run."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodCrashLooping.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: slow-0
+        container: app
+      exp_annotations:
+        summary: A container is crash looping.
+        description: "Container app in pod default/slow-0 has restarted 3 or more times in the last hour; check its logs from the last run."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodCrashLooping.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: init-0
+        container: setup
+      exp_annotations:
+        summary: A container is crash looping.
+        description: "Container setup in pod default/init-0 has restarted 3 or more times in the last hour; check its logs from the last run."
         runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodCrashLooping.md
