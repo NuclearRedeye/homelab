@@ -2,7 +2,7 @@
 
 ## Meaning
 
-A container has been in `CrashLoopBackOff` for 15 minutes: it keeps exiting, and the kubelet waits longer between each restart, up to 5 minutes. The alert's `namespace`, `pod` and `container` labels say which. Rule: [KubePodCrashLooping.yaml](../../../kubernetes/apps/victoria-metrics/config/alerts/KubePodCrashLooping.yaml).
+A container, or an init container, has restarted 3 or more times in the last hour, for 15 minutes: it keeps exiting or being killed. Between fast restarts it shows `CrashLoopBackOff`, as the kubelet waits longer each time, up to 5 minutes; a container that runs for a while before each crash may show `Running`. The alert's `namespace`, `pod` and `container` labels say which. Rule: [KubePodCrashLooping.yaml](../../../kubernetes/apps/victoria-metrics/config/alerts/KubePodCrashLooping.yaml).
 
 ## Impact
 
@@ -53,4 +53,4 @@ Activate the dev shell first. `nix develop`. Take `<namespace>`, `<pod>` and `<c
    - **Dependency down:** fix that first; the container recovers once it's back. Its own alerts may already be firing.
    - **Liveness probe too strict:** loosen its `initialDelaySeconds`, `periodSeconds` or `failureThreshold`.
 
-3. Check it's fixed: `kubectl -n <namespace> get pod <pod>` should show `Running`, with `RESTARTS` no longer going up. The alert resolves about 5 minutes later, and a resolved notice follows.
+3. Check it's fixed: `kubectl -n <namespace> get pod <pod>` should show `Running`, with `RESTARTS` no longer going up. The alert resolves once fewer than 3 restarts fall in the last hour, so up to an hour after the last one, and a resolved notice follows. Replacing the pod, such as by a rollout, resolves it straight away.

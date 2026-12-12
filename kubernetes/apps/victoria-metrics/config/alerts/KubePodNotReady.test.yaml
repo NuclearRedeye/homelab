@@ -23,9 +23,16 @@ tests:
     values: '1x30'
   - series: 'kube_pod_status_ready{job="kube-state-metrics", namespace="default", pod="crashing-0", condition="true"}'
     values: '0x30'
-  - series: 'kube_pod_container_status_waiting_reason{job="kube-state-metrics", namespace="default", pod="crashing-0", container="app", reason="CrashLoopBackOff"}'
-    values: '1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _'
+  - series: 'kube_pod_container_status_restarts_total{job="kube-state-metrics", namespace="default", pod="crashing-0", container="app"}'
+    values: '0+1x30'
   - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="crashing-0", node="slag"}'
+    values: '1x30'
+  # An init container crash looping, which KubePodCrashLooping reports instead.
+  - series: 'kube_pod_status_phase{job="kube-state-metrics", namespace="default", pod="init-crashing-0", phase="Pending"}'
+    values: '1x30'
+  - series: 'kube_pod_init_container_status_restarts_total{job="kube-state-metrics", namespace="default", pod="init-crashing-0", container="setup"}'
+    values: '0+1x30'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="init-crashing-0", node="slag"}'
     values: '1x30'
   # Ready again after 7 minutes, before the 15-minute hold.
   - series: 'kube_pod_status_phase{job="kube-state-metrics", namespace="default", pod="recovers-0", phase="Running"}'

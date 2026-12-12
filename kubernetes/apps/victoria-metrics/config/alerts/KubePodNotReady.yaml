@@ -1,6 +1,6 @@
 # When a pod stays Pending, Unknown or failing its readiness check for 15 minutes, send a warning.
 # A warning, as one broken service can wait for the morning; anything urgent raises its own critical.
-# Crash looping pods are skipped, as KubePodCrashLooping already reports them; Job pods, as they finish rather than serve.
+# Pods with a container crash looping are skipped, as KubePodCrashLooping reports them, using its restart count; Job pods, as they finish rather than serve.
 # 15 minutes, as upstream: long enough for a slow image pull, start or rollout to finish by itself.
 # node comes from kube_pod_info, and is empty for a pod that was never scheduled; topk keeps one if a moved pod briefly has two.
 apiVersion: operator.victoriametrics.com/v1beta1
@@ -24,7 +24,8 @@ spec:
           )
           unless on (namespace, pod) kube_pod_owner{job="kube-state-metrics", owner_kind="Job"}
           unless on (namespace, pod) kube_pod_status_reason{job="kube-state-metrics", reason="SchedulingGated"} == 1
-          unless on (namespace, pod) max_over_time(kube_pod_container_status_waiting_reason{job="kube-state-metrics", reason="CrashLoopBackOff"}[5m]) >= 1
+          unless on (namespace, pod) changes_prometheus(kube_pod_container_status_restarts_total{job="kube-state-metrics"}[1h]) >= 3
+          unless on (namespace, pod) changes_prometheus(kube_pod_init_container_status_restarts_total{job="kube-state-metrics"}[1h]) >= 3
         )
         * on (namespace, pod) group_left (node) topk by (namespace, pod) (1, kube_pod_info{job="kube-state-metrics"})
       for: 15m

@@ -1,7 +1,9 @@
-# When a container sits in CrashLoopBackOff for 15 minutes, send a warning.
+# When a container has restarted 3 or more times in the last hour, for 15 minutes, send a warning.
 # A warning, as one broken service can wait for the morning; anything urgent raises its own critical.
-# max_over_time bridges the moments the container runs between back-offs, when the reason series vanishes.
-# 15 minutes, as upstream: long enough for a slow start or a brief bad rollout to recover by itself.
+# Counts restarts, as CrashLoopBackOff misses loops that run over 5 minutes between crashes (#399).
+# 3 an hour catches loops of up to 20 minutes; rollouts make new pods, so they don't count.
+# changes_prometheus, as increase and VM's changes count a new series' first sample, such as a moved kube-state-metrics'.
+# Only containers that still exist, so a replaced pod's restarts don't linger.
 apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMRule
 metadata:
@@ -12,11 +14,18 @@ spec:
   - name: services
     rules:
     - alert: KubePodCrashLooping
-      expr: max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff", job="kube-state-metrics"}[5m]) >= 1
+      expr: |
+        max by (namespace, pod, container) (
+          changes_prometheus(kube_pod_container_status_restarts_total{job="kube-state-metrics"}[1h])
+          and on (namespace, pod, container) kube_pod_container_info{job="kube-state-metrics"}
+          or
+          changes_prometheus(kube_pod_init_container_status_restarts_total{job="kube-state-metrics"}[1h])
+          and on (namespace, pod, container) kube_pod_init_container_info{job="kube-state-metrics"}
+        ) >= 3
       for: 15m
       labels:
         severity: warning
       annotations:
         summary: A container is crash looping.
-        description: "Container {{ $labels.container }} in pod {{ $labels.namespace }}/{{ $labels.pod }} has been in CrashLoopBackOff for 15 minutes; check its logs from the last run."
+        description: "Container {{ $labels.container }} in pod {{ $labels.namespace }}/{{ $labels.pod }} has restarted 3 or more times in the last hour; check its logs from the last run."
         runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodCrashLooping.md
