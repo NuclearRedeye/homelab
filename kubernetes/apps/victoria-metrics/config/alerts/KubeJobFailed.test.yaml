@@ -1,0 +1,63 @@
+tests:
+- interval: 1m
+  input_series:
+  # Failed at 5 minutes and left in place, so firing at 20.
+  - series: 'kube_job_failed{job="kube-state-metrics", namespace="default", job_name="failed", condition="true"}'
+    values: '_x5 1x40'
+  # Failed at 5 minutes and deleted at 15, before it fires.
+  - series: 'kube_job_failed{job="kube-state-metrics", namespace="default", job_name="deleted", condition="true"}'
+    values: '_x5 1x10'
+  # Failed at 5 minutes; kube-state-metrics moves at 10, so it should still fire at 20, not 25.
+  - series: 'kube_job_failed{job="kube-state-metrics", instance="old", namespace="default", job_name="moved", condition="true"}'
+    values: '_x5 1x5'
+  - series: 'kube_job_failed{job="kube-state-metrics", instance="new", namespace="default", job_name="moved", condition="true"}'
+    values: '_x10 1x35'
+  alert_rule_test:
+  - eval_time: 19m
+    groupname: services
+    alertname: KubeJobFailed
+    exp_alerts: []
+  - eval_time: 21m
+    groupname: services
+    alertname: KubeJobFailed
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: default
+        job_name: failed
+      exp_annotations:
+        summary: A Job failed.
+        description: "Job default/failed has failed; check its pods' logs, then delete it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeJobFailed.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        job_name: moved
+      exp_annotations:
+        summary: A Job failed.
+        description: "Job default/moved has failed; check its pods' logs, then delete it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeJobFailed.md
+  - eval_time: 25m
+    groupname: services
+    alertname: KubeJobFailed
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: default
+        job_name: failed
+      exp_annotations:
+        summary: A Job failed.
+        description: "Job default/failed has failed; check its pods' logs, then delete it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeJobFailed.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        job_name: moved
+      exp_annotations:
+        summary: A Job failed.
+        description: "Job default/moved has failed; check its pods' logs, then delete it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeJobFailed.md
+  - eval_time: 50m
+    groupname: services
+    alertname: KubeJobFailed
+    exp_alerts: []

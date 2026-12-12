@@ -1,0 +1,26 @@
+# When a Job has failed for 15 minutes, send a warning.
+# A warning, as a failed Job is work not done rather than a service down; it can wait for the morning.
+# 15 minutes, as upstream; it keeps firing until the failed Job is deleted, which the runbook covers.
+# VolSync deletes its own movers when they fail, so failed backups are left to VolumeBackupOverdue.
+# max by merges the old and new series while kube-state-metrics moves.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: kube-job-failed
+  namespace: victoria-metrics
+spec:
+  groups:
+  - name: services
+    rules:
+    - alert: KubeJobFailed
+      expr: |
+        max by (namespace, job_name) (
+          kube_job_failed{job="kube-state-metrics", condition="true"} == 1
+        )
+      for: 15m
+      labels:
+        severity: warning
+      annotations:
+        summary: A Job failed.
+        description: "Job {{ $labels.namespace }}/{{ $labels.job_name }} has failed; check its pods' logs, then delete it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeJobFailed.md
