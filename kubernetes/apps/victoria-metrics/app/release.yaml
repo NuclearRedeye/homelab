@@ -394,6 +394,11 @@ spec:
               enabled: false
             KubePodNotReady:
               enabled: false
+            KubeJobFailed:
+              enabled: false
+            # Dropped rather than replaced: a long-running Job is fine, and one that fails raises KubeJobFailed (#343).
+            KubeJobNotCompleted:
+              enabled: false
         node.rules:
           rules:
             # Joins node-exporter to its pods, which don't exist when it runs on the hosts; nothing reads it.
