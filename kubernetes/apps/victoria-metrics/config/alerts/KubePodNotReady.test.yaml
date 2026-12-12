@@ -1,0 +1,71 @@
+tests:
+- interval: 1m
+  input_series:
+  # Never scheduled, so it has no node.
+  - series: 'kube_pod_status_phase{job="kube-state-metrics", namespace="default", pod="pending-0", phase="Pending"}'
+    values: '1x30'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="pending-0", node=""}'
+    values: '1x30'
+  # Running, but failing its readiness check.
+  - series: 'kube_pod_status_phase{job="kube-state-metrics", namespace="default", pod="unready-0", phase="Running"}'
+    values: '1x30'
+  - series: 'kube_pod_status_ready{job="kube-state-metrics", namespace="default", pod="unready-0", condition="true"}'
+    values: '0x30'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="unready-0", node="slag"}'
+    values: '1x30'
+  # Crash looping, which KubePodCrashLooping reports instead.
+  - series: 'kube_pod_status_phase{job="kube-state-metrics", namespace="default", pod="crashing-0", phase="Running"}'
+    values: '1x30'
+  - series: 'kube_pod_status_ready{job="kube-state-metrics", namespace="default", pod="crashing-0", condition="true"}'
+    values: '0x30'
+  - series: 'kube_pod_container_status_waiting_reason{job="kube-state-metrics", namespace="default", pod="crashing-0", container="app", reason="CrashLoopBackOff"}'
+    values: '1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _ 1 _ _'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="crashing-0", node="slag"}'
+    values: '1x30'
+  # Ready again after 7 minutes, before the 15-minute hold.
+  - series: 'kube_pod_status_phase{job="kube-state-metrics", namespace="default", pod="recovers-0", phase="Running"}'
+    values: '1x30'
+  - series: 'kube_pod_status_ready{job="kube-state-metrics", namespace="default", pod="recovers-0", condition="true"}'
+    values: '0x7 1x23'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="recovers-0", node="slag"}'
+    values: '1x30'
+  # A Job's pod, waiting to run.
+  - series: 'kube_pod_status_phase{job="kube-state-metrics", namespace="default", pod="job-0", phase="Pending"}'
+    values: '1x30'
+  - series: 'kube_pod_owner{job="kube-state-metrics", namespace="default", pod="job-0", owner_kind="Job"}'
+    values: '1x30'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="job-0", node=""}'
+    values: '1x30'
+  # Held back on purpose by a scheduling gate.
+  - series: 'kube_pod_status_phase{job="kube-state-metrics", namespace="default", pod="gated-0", phase="Pending"}'
+    values: '1x30'
+  - series: 'kube_pod_status_reason{job="kube-state-metrics", namespace="default", pod="gated-0", reason="SchedulingGated"}'
+    values: '1x30'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="gated-0", node=""}'
+    values: '1x30'
+  alert_rule_test:
+  - eval_time: 14m
+    groupname: services
+    alertname: KubePodNotReady
+    exp_alerts: []
+  - eval_time: 16m
+    groupname: services
+    alertname: KubePodNotReady
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: pending-0
+      exp_annotations:
+        summary: A pod isn't ready.
+        description: "Pod default/pending-0 has not been ready for 15 minutes; check its events and readiness probe."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodNotReady.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: unready-0
+        node: slag
+      exp_annotations:
+        summary: A pod isn't ready.
+        description: "Pod default/unready-0 has not been ready for 15 minutes; check its events and readiness probe."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodNotReady.md

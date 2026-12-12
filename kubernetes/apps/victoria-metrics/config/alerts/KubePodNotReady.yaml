@@ -1,0 +1,36 @@
+# When a pod stays Pending, Unknown or failing its readiness check for 15 minutes, send a warning.
+# A warning, as one broken service can wait for the morning; anything urgent raises its own critical.
+# Crash looping pods are skipped, as KubePodCrashLooping already reports them; Job pods, as they finish rather than serve.
+# 15 minutes, as upstream: long enough for a slow image pull, start or rollout to finish by itself.
+# node comes from kube_pod_info, and is empty for a pod that was never scheduled.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: kube-pod-not-ready
+  namespace: victoria-metrics
+spec:
+  groups:
+  - name: services
+    rules:
+    - alert: KubePodNotReady
+      expr: |
+        (
+          max by (namespace, pod) (
+            kube_pod_status_phase{job="kube-state-metrics", phase=~"Pending|Unknown"} == 1
+            or (
+              kube_pod_status_ready{job="kube-state-metrics", condition="true"} == 0
+              and on (namespace, pod) kube_pod_status_phase{job="kube-state-metrics", phase="Running"} == 1
+            )
+          )
+          unless on (namespace, pod) kube_pod_owner{job="kube-state-metrics", owner_kind="Job"}
+          unless on (namespace, pod) kube_pod_status_reason{job="kube-state-metrics", reason="SchedulingGated"} == 1
+          unless on (namespace, pod) max_over_time(kube_pod_container_status_waiting_reason{job="kube-state-metrics", reason="CrashLoopBackOff"}[5m]) >= 1
+        )
+        * on (namespace, pod) group_left (node) max by (namespace, pod, node) (kube_pod_info{job="kube-state-metrics"})
+      for: 15m
+      labels:
+        severity: warning
+      annotations:
+        summary: A pod isn't ready.
+        description: "Pod {{ $labels.namespace }}/{{ $labels.pod }} has not been ready for 15 minutes; check its events and readiness probe."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodNotReady.md
