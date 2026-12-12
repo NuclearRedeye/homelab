@@ -199,6 +199,10 @@ spec:
           - source_matchers: [severity="critical"]
             target_matchers: [severity="warning"]
             equal: [alertname, namespace, instance]
+          # An OOM kill names the cause of the crash loop it makes (#352).
+          - source_matchers: [alertname="KubeContainerOOMKilled"]
+            target_matchers: [alertname="KubePodCrashLooping"]
+            equal: [namespace, pod, container]
         receivers:
           - name: blackhole
           - name: healthchecks
