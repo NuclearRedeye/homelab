@@ -3,7 +3,7 @@
 # Covers failed runs and runs that never started, such as a host that was off; it keeps firing until a backup succeeds.
 # 26 hours: a nightly backup plus two hours for a slow run or a host catching up.
 # A warning, as I need to know first thing, not be woken; one notification lists every overdue volume.
-# Paused cluster backups are skipped, as suspending a service stops them on purpose; so for 26 hours after resuming, until its next nightly backup.
+# Paused backups, in the cluster or on a host, are skipped, as suspending a service stops them on purpose; so for 26 hours after resuming, until its next nightly backup.
 # Hosts keep instance, naming the host; the cluster's is kube-state-metrics' pod, which changes on restart.
 apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMRule
@@ -23,7 +23,9 @@ spec:
             "instance", "", "job", "kube-state-metrics"
           )
         ) > 26 * 3600
-        unless on (service, volume, target) max by (service, volume, target) (max_over_time(backup_paused[26h])) == 1
+        unless on (job, instance, service, volume, target) max by (job, instance, service, volume, target) (
+          label_replace(max_over_time(backup_paused[26h]), "instance", "", "job", "kube-state-metrics")
+        ) == 1
       labels:
         severity: warning
       annotations:

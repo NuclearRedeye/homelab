@@ -14,15 +14,23 @@ let
   compose = "${docker}/bin/docker compose -f ${stackDir}/compose.yaml";
 
   # One entry per Pi-hole instance. Each needs a pihole-env-<name> secret.
-  instances = [ "trusted" "restricted" ];
+  # Suspending one stops it and pauses its backups, keeping every one until it's resumed.
+  instances = {
+    trusted = { suspended = false; };
+    restricted = { suspended = false; };
+  };
 
   envFile = name: config.sops.secrets."pihole-env-${name}".path;
+
+  # A masked unit can't be reloaded, so a secret change mustn't ask for it
+  running = lib.filterAttrs (_: instance: !instance.suspended) instances;
+  units = names: map (name: "pihole-${name}.service") names;
 
   # How long a container may take to report healthy. An env change recreates
   # it, so this has to cover a cold FTL start.
   settleSeconds = 90;
 
-  mkInstance = name:
+  mkInstance = name: instance:
     let
       # --wait blocks until compose reports the service running|healthy and
       # exits non-zero otherwise, so a switch cannot report success over a
@@ -34,6 +42,8 @@ let
       up = "${compose} --env-file ${envFile name} up -d --wait --wait-timeout ${toString settleSeconds}";
     in lib.nameValuePair "pihole-${name}" {
       description = "Pi-hole (${name})";
+      # Masked, so nothing starts it and the nightly backups skip it until it's resumed
+      enable = !instance.suspended;
       requires = [ "docker.service" "docker-network-dns-lan.service" ];
       after = [ "docker.service" "docker-network-dns-lan.service" ];
       wantedBy = [ "multi-user.target" ];
@@ -49,6 +59,11 @@ let
     };
 in
 {
+  # Each instance reloads when a secret it reads changes
+  sops.secrets = {
+    pihole_admin_password.reloadUnits = units (lib.attrNames running);
+  } // lib.mapAttrs' (name: _: lib.nameValuePair "pihole-env-${name}" { reloadUnits = units [ name ]; }) running;
+
   # The compose files mount /etc/timezone; NixOS doesn't create it.
   environment.etc."timezone".text = "${config.time.timeZone}\n";
 
@@ -79,5 +94,5 @@ in
         fi
       '';
     };
-  } // lib.listToAttrs (map mkInstance instances);
+  } // lib.mapAttrs' mkInstance instances;
 }

@@ -114,7 +114,7 @@ forget_old() {
   done
 }
 
-# Each target's last successful backup of each volume, and when its backups were set up, for node-exporter to serve (BAK-011)
+# Each target's last successful backup of each volume, when its backups were set up and whether they're paused, for node-exporter to serve (BAK-011)
 metrics_file() {
   echo "$BACKUP_METRICS_DIR/docker-volume-backup-$1.prom"
 }
@@ -140,7 +140,21 @@ created_at() {
   date -d "$created" +%s
 }
 
-# Takes the last success and the set-up series; moved into place, so node-exporter never reads half a file
+# Whether the volume's service is suspended, so its backups are paused and every one kept (BAK-004).
+# Suspending masks the service's unit, which shares its Compose project's name.
+is_suspended() {
+  local path unit state
+  path=$(repo_path "$1") || return 1
+  [[ $path == */* ]] || return 1
+  unit=${path%%/*}.service
+  state=$(systemctl is-enabled "$unit" 2>/dev/null) || true
+  if [ -z "$state" ] || [ "$state" = not-found ]; then
+    echo "no unit named $unit; can't tell if it's suspended" >&2
+  fi
+  [ "$state" = masked ]
+}
+
+# Takes the last success, set-up and paused series; moved into place, so node-exporter never reads half a file
 write_metrics() {
   local file
   file=$(metrics_file "$1")
@@ -151,6 +165,9 @@ write_metrics() {
     echo "# HELP backup_created_timestamp_seconds When the volume's backups to the target were set up."
     echo "# TYPE backup_created_timestamp_seconds gauge"
     printf '%s' "$3"
+    echo "# HELP backup_paused Whether the volume's backups to the target are paused."
+    echo "# TYPE backup_paused gauge"
+    printf '%s' "$4"
   } >"$file.tmp"
   mv "$file.tmp" "$file"
 }
@@ -171,9 +188,24 @@ if $all; then
   echo "Backing up $(wc -w <<<"$volumes") volumes to ${targets[*]}"
   failed=0
   # Rewritten whole, so a volume no longer backed up drops out
-  declare -A metrics created
+  declare -A metrics created paused
   for name in $volumes; do
-    backup_volume "$name" || failed=1
+    suspended=0
+    if is_suspended "$name"; then
+      if ! in_use=$(docker ps --quiet --filter "volume=$name") || [ -n "$in_use" ]; then
+        # Its data may still be changing, so new backups aren't copies of the last
+        echo "volume $name's service is suspended but may still be in use; backing it up" >&2
+        failed=1
+      else
+        suspended=1
+      fi
+    fi
+    if [ "$suspended" -eq 1 ]; then
+      echo "skipped volume $name, as its service is suspended"
+      backed_up=()
+    else
+      backup_volume "$name" || failed=1
+    fi
     labels=$(metric_labels "$name") || { failed=1; continue; }
     if ! since=$(created_at "$name"); then
       echo "failed to read when volume $name was created" >&2
@@ -185,7 +217,9 @@ if $all; then
       if [ -n "$last" ]; then
         echo "backed up volume $name to $target"
       else
-        echo "failed to back up volume $name to $target" >&2
+        if [ "$suspended" -eq 0 ]; then
+          echo "failed to back up volume $name to $target" >&2
+        fi
         # Keeps its last success, so the overdue alert counts from there
         last=$(last_success "$target" "$selector")
       fi
@@ -196,15 +230,16 @@ if $all; then
       if [ -n "$since" ]; then
         created[$target]+="backup_created_timestamp_seconds{$selector} $since"$'\n'
       fi
+      paused[$target]+="backup_paused{$selector} $suspended"$'\n'
     done
-    # Only once every target has the new backup, so a failing target keeps its old ones
+    # Only once every target has the new backup, so a failing target or a suspended service keeps its old ones
     if [ ${#backed_up[@]} -eq ${#targets[@]} ] && ! forget_old "$name"; then
       echo "failed to forget old snapshots of volume $name" >&2
       failed=1
     fi
   done
   for target in "${targets[@]}"; do
-    write_metrics "$target" "${metrics[$target]:-}" "${created[$target]:-}"
+    write_metrics "$target" "${metrics[$target]:-}" "${created[$target]:-}" "${paused[$target]:-}"
   done
   exit "$failed"
 fi
@@ -273,7 +308,8 @@ for target in "${!backed_up[@]}"; do
   fi
   write_metrics "$target" \
     "$(other_metrics "$target" backup_last_success_timestamp_seconds "$selector"; echo "backup_last_success_timestamp_seconds{$selector} ${backed_up[$target]}")"$'\n' \
-    "$created_lines"
+    "$created_lines" \
+    "$(other_metrics "$target" backup_paused "")"$'\n'
 done
 if [ "$rc" -ne 0 ]; then
   echo "failed to back up volume $volume to ${targets[*]}" >&2

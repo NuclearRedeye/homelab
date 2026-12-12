@@ -43,7 +43,7 @@ let
   # Settings live in each command rather than the unit, so a run by hand gets them too
   mkCommand = name: pkgs.writeShellApplication {
     inherit name;
-    runtimeInputs = [ config.virtualisation.docker.package pkgs.restic pkgs.rclone pkgs.coreutils pkgs.util-linux pkgs.jq pkgs.gnused ];
+    runtimeInputs = [ config.virtualisation.docker.package pkgs.restic pkgs.rclone pkgs.coreutils pkgs.util-linux pkgs.jq pkgs.gnused config.systemd.package ];
     runtimeEnv = {
       BACKUP_HOST = host;
       # In schedule order, which a run to every target follows
