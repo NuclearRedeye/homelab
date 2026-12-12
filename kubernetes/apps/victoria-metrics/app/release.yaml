@@ -258,6 +258,12 @@ spec:
                 each:
                   type: Gauge
                   gauge: { path: [status, lastSyncTime] }
+              # So the overdue alert can count from it before the first success
+              - name: backup_created_timestamp_seconds
+                help: When the volume's backups to the target were set up.
+                each:
+                  type: Gauge
+                  gauge: { path: [metadata, creationTimestamp] }
               # So the overdue alert can skip a suspended service
               - name: backup_paused
                 help: Whether the volume's backups to the target are paused.

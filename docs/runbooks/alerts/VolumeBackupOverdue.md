@@ -2,7 +2,7 @@
 
 ## Meaning
 
-A volume's last successful backup to a target is over 26 hours old, so at least one nightly backup has failed or not run. The alert's `service`, `volume` and `target` labels say which. `job` says where it runs: `node-exporter` for a host's Docker service, with `instance` naming the host, or `kube-state-metrics` for a cluster service. It resolves once a backup to that target succeeds. Rule: [VolumeBackupOverdue.yaml](../../../kubernetes/apps/victoria-metrics/config/alerts/VolumeBackupOverdue.yaml).
+A volume's last successful backup to a target is over 26 hours old, or it has none and its backups were set up over 26 hours ago. Either way at least one nightly backup has failed or not run. The alert's `service`, `volume` and `target` labels say which. `job` says where it runs: `node-exporter` for a host's Docker service, with `instance` naming the host, or `kube-state-metrics` for a cluster service. It resolves once a backup to that target succeeds. Rule: [VolumeBackupOverdue.yaml](../../../kubernetes/apps/victoria-metrics/config/alerts/VolumeBackupOverdue.yaml).
 
 ## Impact
 
@@ -11,6 +11,8 @@ Nothing is down, but the newest backup at that target is getting older, so a res
 ## Diagnosis
 
 Take `<service>`, `<volume>`, `<target>` and, for a host, `<host>` from the alert.
+
+If it has never backed up to that target, the alert counts from when its backups were set up, so the time may be long. It shows as an empty `LAST SYNC` in the cluster, or no `backed up volume` line in the host's journal. The steps below still find the cause.
 
 ### On a Host
 

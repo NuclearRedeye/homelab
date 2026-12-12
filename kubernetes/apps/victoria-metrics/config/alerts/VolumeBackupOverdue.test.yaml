@@ -2,21 +2,42 @@ tests:
 - interval: 1h
   input_series:
   # vmalert-tool's clock starts at 2000-01-01, 946684800.
-  # A host volume whose last success was at the start.
+  # A host volume whose last success was at the start, set up long before.
   - series: 'backup_last_success_timestamp_seconds{job="node-exporter", instance="grimlock", service="pihole-trusted", volume="data", target="nas"}'
     values: '946684800x30'
-  # A host volume backed up every hour.
+  - series: 'backup_created_timestamp_seconds{job="node-exporter", instance="grimlock", service="pihole-trusted", volume="data", target="nas"}'
+    values: '900000000x30'
+  # A host volume backed up every hour, set up long before.
   - series: 'backup_last_success_timestamp_seconds{job="node-exporter", instance="grimlock", service="pihole-restricted", volume="data", target="nas"}'
     values: '946684800+3600x30'
+  - series: 'backup_created_timestamp_seconds{job="node-exporter", instance="grimlock", service="pihole-restricted", volume="data", target="nas"}'
+    values: '900000000x30'
+  # A host volume set up at the start that has never backed up.
+  - series: 'backup_created_timestamp_seconds{job="node-exporter", instance="grimlock", service="pihole-restricted", volume="data", target="cloud"}'
+    values: '946684800x30'
   # A cluster volume whose last success was at the start, from kube-state-metrics' pod.
   - series: 'backup_last_success_timestamp_seconds{job="kube-state-metrics", instance="10.42.2.145:8080", customresource_kind="ReplicationSource", service="grafana", volume="grafana", target="cloud"}'
     values: '946684800x30'
+  - series: 'backup_created_timestamp_seconds{job="kube-state-metrics", instance="10.42.2.145:8080", customresource_kind="ReplicationSource", service="grafana", volume="grafana", target="cloud"}'
+    values: '900000000x30'
   - series: 'backup_paused{job="kube-state-metrics", instance="10.42.2.145:8080", customresource_kind="ReplicationSource", service="grafana", volume="grafana", target="cloud"}'
     values: '0x30'
   # The same, but paused.
   - series: 'backup_last_success_timestamp_seconds{job="kube-state-metrics", instance="10.42.2.145:8080", customresource_kind="ReplicationSource", service="grafana", volume="grafana", target="nas"}'
     values: '946684800x30'
+  - series: 'backup_created_timestamp_seconds{job="kube-state-metrics", instance="10.42.2.145:8080", customresource_kind="ReplicationSource", service="grafana", volume="grafana", target="nas"}'
+    values: '900000000x30'
   - series: 'backup_paused{job="kube-state-metrics", instance="10.42.2.145:8080", customresource_kind="ReplicationSource", service="grafana", volume="grafana", target="nas"}'
+    values: '1x30'
+  # A cluster volume set up at the start that has never backed up.
+  - series: 'backup_created_timestamp_seconds{job="kube-state-metrics", instance="10.42.2.145:8080", customresource_kind="ReplicationSource", service="home-assistant", volume="config", target="nas"}'
+    values: '946684800x30'
+  - series: 'backup_paused{job="kube-state-metrics", instance="10.42.2.145:8080", customresource_kind="ReplicationSource", service="home-assistant", volume="config", target="nas"}'
+    values: '0x30'
+  # The same, but paused.
+  - series: 'backup_created_timestamp_seconds{job="kube-state-metrics", instance="10.42.2.145:8080", customresource_kind="ReplicationSource", service="home-assistant", volume="config", target="cloud"}'
+    values: '946684800x30'
+  - series: 'backup_paused{job="kube-state-metrics", instance="10.42.2.145:8080", customresource_kind="ReplicationSource", service="home-assistant", volume="config", target="cloud"}'
     values: '1x30'
   alert_rule_test:
   - eval_time: 25h
@@ -36,7 +57,18 @@ tests:
         target: nas
       exp_annotations:
         summary: A volume's backups are overdue.
-        description: "Volume data of pihole-trusted last backed up to nas 1d 3h 0m 0s ago; check its last run's logs."
+        description: "Volume data of pihole-trusted hasn't backed up to nas for 1d 3h 0m 0s; check its last run's logs."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/VolumeBackupOverdue.md
+    - exp_labels:
+        severity: warning
+        job: node-exporter
+        instance: grimlock
+        service: pihole-restricted
+        volume: data
+        target: cloud
+      exp_annotations:
+        summary: A volume's backups are overdue.
+        description: "Volume data of pihole-restricted hasn't backed up to cloud for 1d 3h 0m 0s; check its last run's logs."
         runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/VolumeBackupOverdue.md
     - exp_labels:
         severity: warning
@@ -46,5 +78,42 @@ tests:
         target: cloud
       exp_annotations:
         summary: A volume's backups are overdue.
-        description: "Volume grafana of grafana last backed up to cloud 1d 3h 0m 0s ago; check its last run's logs."
+        description: "Volume grafana of grafana hasn't backed up to cloud for 1d 3h 0m 0s; check its last run's logs."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/VolumeBackupOverdue.md
+    - exp_labels:
+        severity: warning
+        job: kube-state-metrics
+        service: home-assistant
+        volume: config
+        target: nas
+      exp_annotations:
+        summary: A volume's backups are overdue.
+        description: "Volume config of home-assistant hasn't backed up to nas for 1d 3h 0m 0s; check its last run's logs."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/VolumeBackupOverdue.md
+# A cluster volume set up long ago, never backed up, and paused until 4h, as a suspended service resumed.
+- interval: 1h
+  input_series:
+  - series: 'backup_created_timestamp_seconds{job="kube-state-metrics", instance="10.42.2.145:8080", customresource_kind="ReplicationSource", service="home-assistant", volume="config", target="nas"}'
+    values: '900000000x40'
+  - series: 'backup_paused{job="kube-state-metrics", instance="10.42.2.145:8080", customresource_kind="ReplicationSource", service="home-assistant", volume="config", target="nas"}'
+    values: '1x4 0x35'
+  alert_rule_test:
+  # Paused within the last 26 hours, so given until its next nightly backup.
+  - eval_time: 29h
+    groupname: services
+    alertname: VolumeBackupOverdue
+    exp_alerts: []
+  - eval_time: 31h
+    groupname: services
+    alertname: VolumeBackupOverdue
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: kube-state-metrics
+        service: home-assistant
+        volume: config
+        target: nas
+      exp_annotations:
+        summary: A volume's backups are overdue.
+        description: "Volume config of home-assistant hasn't backed up to nas for 541d 15h 0m 0s; check its last run's logs."
         runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/VolumeBackupOverdue.md
