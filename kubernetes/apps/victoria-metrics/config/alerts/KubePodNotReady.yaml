@@ -24,8 +24,16 @@ spec:
           )
           unless on (namespace, pod) kube_pod_owner{job="kube-state-metrics", owner_kind="Job"}
           unless on (namespace, pod) kube_pod_status_reason{job="kube-state-metrics", reason="SchedulingGated"} == 1
-          unless on (namespace, pod) changes_prometheus(kube_pod_container_status_restarts_total{job="kube-state-metrics"}[1h]) >= 3
-          unless on (namespace, pod) changes_prometheus(kube_pod_init_container_status_restarts_total{job="kube-state-metrics"}[1h]) >= 3
+          unless on (namespace, pod) (
+            changes(kube_pod_container_status_restarts_total{job="kube-state-metrics"}[1h])
+            <= kube_pod_container_status_restarts_total{job="kube-state-metrics"}
+            or kube_pod_container_status_restarts_total{job="kube-state-metrics"}
+          ) >= 3
+          unless on (namespace, pod) (
+            changes(kube_pod_init_container_status_restarts_total{job="kube-state-metrics"}[1h])
+            <= kube_pod_init_container_status_restarts_total{job="kube-state-metrics"}
+            or kube_pod_init_container_status_restarts_total{job="kube-state-metrics"}
+          ) >= 3
         )
         * on (namespace, pod) group_left (node) topk by (namespace, pod) (1, kube_pod_info{job="kube-state-metrics"})
       for: 15m

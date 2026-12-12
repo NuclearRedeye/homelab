@@ -2,7 +2,7 @@
 
 ## Meaning
 
-A pod has not been ready for 15 minutes: stuck `Pending` or `Unknown`, or running but failing its readiness check. The alert's `namespace`, `pod` and `node` labels say which; `node` is missing if it was never scheduled. Pods with a container, or init container, restarted 3 or more times in the last hour raise `KubePodCrashLooping` instead, and Job pods are skipped. Rule: [KubePodNotReady.yaml](../../../kubernetes/apps/victoria-metrics/config/alerts/KubePodNotReady.yaml).
+A pod has not been ready for 15 minutes: stuck `Pending` or `Unknown`, or running but failing its readiness check. The alert's `namespace`, `pod` and `node` labels say which; `node` is missing if it was never scheduled. Pods with a container, or init container, restarted 3 or more times in the last hour raise `KubePodCrashLooping` instead, so after a crash loop that alert covers the pod for up to an hour, even if it then stays not ready for another reason. Job pods are skipped. Rule: [KubePodNotReady.yaml](../../../kubernetes/apps/victoria-metrics/config/alerts/KubePodNotReady.yaml).
 
 ## Impact
 
