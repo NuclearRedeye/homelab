@@ -14,7 +14,8 @@ let
   compose = "${docker}/bin/docker compose -f ${stackDir}/compose.yaml";
 
   # One entry per Pi-hole instance. Each needs a pihole-env-<name> secret.
-  # Suspending one stops it and pauses its backups, keeping every one until it's resumed.
+  # Suspending one stops it and pauses its backups, keeping every one until it's resumed;
+  # see docs/runbooks/docker-service-suspension.md.
   instances = {
     trusted = { suspended = false; };
     restricted = { suspended = false; };
