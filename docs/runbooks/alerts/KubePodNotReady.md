@@ -23,8 +23,9 @@ Activate the dev shell first. `nix develop`. Take `<namespace>` and `<pod>` from
    - `Pending` with `FailedScheduling`: no node can take it, from too little CPU or memory, a node selector or taint, or a volume that can't attach.
    - `Pending` with `ContainerCreating` and `FailedMount` or `FailedAttachVolume`: its volume isn't ready. Check the storage, as the [replicated storage](../replicated-storage.md) runbook describes.
    - `Pending` with `ImagePullBackOff` or `ErrImagePull`: the image tag is wrong, or the registry is down or rate limiting.
+   - `Init:CrashLoopBackOff` or `Init:Error`: an init container keeps failing. Read its logs with `kubectl -n <namespace> logs <pod> -c <init container> --previous`.
    - `Running` with `Readiness probe failed`: the app is up but not serving, often waiting on a dependency.
-   - `Unknown`: its node has stopped reporting. The node's own alerts should be firing.
+   - `Running` with no probe failures, `Unknown`, or `Terminating`, and many pods on the same `node` alerting at once: the node has stopped reporting. Check with `kubectl get nodes`; the node shows `NotReady`, and its own alerts should be firing.
 
 2. For a failing readiness probe, read the logs using...
 

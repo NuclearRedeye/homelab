@@ -13,6 +13,11 @@ tests:
     values: '0x30'
   - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="unready-0", node="slag"}'
     values: '1x30'
+  # Its node stopped reporting.
+  - series: 'kube_pod_status_phase{job="kube-state-metrics", namespace="default", pod="unknown-0", phase="Unknown"}'
+    values: '1x30'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="default", pod="unknown-0", node="swoop"}'
+    values: '1x30'
   # Crash looping, which KubePodCrashLooping reports instead.
   - series: 'kube_pod_status_phase{job="kube-state-metrics", namespace="default", pod="crashing-0", phase="Running"}'
     values: '1x30'
@@ -68,4 +73,13 @@ tests:
       exp_annotations:
         summary: A pod isn't ready.
         description: "Pod default/unready-0 has not been ready for 15 minutes; check its events and readiness probe."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodNotReady.md
+    - exp_labels:
+        severity: warning
+        namespace: default
+        pod: unknown-0
+        node: swoop
+      exp_annotations:
+        summary: A pod isn't ready.
+        description: "Pod default/unknown-0 has not been ready for 15 minutes; check its events and readiness probe."
         runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePodNotReady.md
