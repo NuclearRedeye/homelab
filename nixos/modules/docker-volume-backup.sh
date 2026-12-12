@@ -114,7 +114,7 @@ forget_old() {
   done
 }
 
-# Each target's last successful backup of each volume, for node-exporter to serve (BAK-011)
+# Each target's last successful backup of each volume, and when its backups were set up, for node-exporter to serve (BAK-011)
 metrics_file() {
   echo "$BACKUP_METRICS_DIR/docker-volume-backup-$1.prom"
 }
@@ -130,7 +130,17 @@ metric_labels() {
   fi
 }
 
-# Moved into place, so node-exporter never reads half a file
+# When the volume was created; its labels can't change, so it's also when its backups were set up.
+# Per volume, not per target, so a newly added target counts from the volume's creation.
+created_at() {
+  local created
+  created=$(docker volume inspect --format '{{.CreatedAt}}' "$1") || return 1
+  # date reads an empty string as midnight today, which would never fall overdue
+  [ -n "$created" ] || return 1
+  date -d "$created" +%s
+}
+
+# Takes the last success and the set-up series; moved into place, so node-exporter never reads half a file
 write_metrics() {
   local file
   file=$(metrics_file "$1")
@@ -138,6 +148,9 @@ write_metrics() {
     echo "# HELP backup_last_success_timestamp_seconds When the volume last backed up to the target."
     echo "# TYPE backup_last_success_timestamp_seconds gauge"
     printf '%s' "$2"
+    echo "# HELP backup_created_timestamp_seconds When the volume's backups to the target were set up."
+    echo "# TYPE backup_created_timestamp_seconds gauge"
+    printf '%s' "$3"
   } >"$file.tmp"
   mv "$file.tmp" "$file"
 }
@@ -147,9 +160,9 @@ last_success() {
   grep -F "backup_last_success_timestamp_seconds{$2} " "$(metrics_file "$1")" 2>/dev/null | cut -d' ' -f2 || true
 }
 
-# Every other series in the target's file
+# Every other series of the metric in the target's file
 other_metrics() {
-  grep '^backup_last_success_timestamp_seconds{' "$(metrics_file "$1")" 2>/dev/null | grep -vF "{$2} " || true
+  grep "^$2{" "$(metrics_file "$1")" 2>/dev/null | grep -vF "{$3} " || true
 }
 
 if $all; then
@@ -158,10 +171,14 @@ if $all; then
   echo "Backing up $(wc -w <<<"$volumes") volumes to ${targets[*]}"
   failed=0
   # Rewritten whole, so a volume no longer backed up drops out
-  declare -A metrics
+  declare -A metrics created
   for name in $volumes; do
     backup_volume "$name" || failed=1
     labels=$(metric_labels "$name") || { failed=1; continue; }
+    if ! since=$(created_at "$name"); then
+      echo "failed to read when volume $name was created" >&2
+      failed=1
+    fi
     for target in "${targets[@]}"; do
       selector="$labels,target=\"$target\""
       last=${backed_up[$target]:-}
@@ -175,6 +192,10 @@ if $all; then
       if [ -n "$last" ]; then
         metrics[$target]+="backup_last_success_timestamp_seconds{$selector} $last"$'\n'
       fi
+      # Even with no success yet, so the overdue alert can count from it
+      if [ -n "$since" ]; then
+        created[$target]+="backup_created_timestamp_seconds{$selector} $since"$'\n'
+      fi
     done
     # Only once every target has the new backup, so a failing target keeps its old ones
     if [ ${#backed_up[@]} -eq ${#targets[@]} ] && ! forget_old "$name"; then
@@ -183,7 +204,7 @@ if $all; then
     fi
   done
   for target in "${targets[@]}"; do
-    write_metrics "$target" "${metrics[$target]:-}"
+    write_metrics "$target" "${metrics[$target]:-}" "${created[$target]:-}"
   done
   exit "$failed"
 fi
@@ -239,9 +260,20 @@ rc=0
 backup_volume "$volume" || rc=1
 # Even if another target failed, so a backup by hand after a failed night clears the alert
 labels=$(metric_labels "$volume")
+if ! since=$(created_at "$volume"); then
+  echo "failed to read when volume $volume was created; keeping the time already recorded" >&2
+fi
 for target in "${!backed_up[@]}"; do
   selector="$labels,target=\"$target\""
-  write_metrics "$target" "$(other_metrics "$target" "$selector"; echo "backup_last_success_timestamp_seconds{$selector} ${backed_up[$target]}")"$'\n'
+  if [ -n "$since" ]; then
+    created_lines="$(other_metrics "$target" backup_created_timestamp_seconds "$selector"; echo "backup_created_timestamp_seconds{$selector} $since")"$'\n'
+  else
+    # An empty selector matches no series, so every line is kept
+    created_lines="$(other_metrics "$target" backup_created_timestamp_seconds "")"$'\n'
+  fi
+  write_metrics "$target" \
+    "$(other_metrics "$target" backup_last_success_timestamp_seconds "$selector"; echo "backup_last_success_timestamp_seconds{$selector} ${backed_up[$target]}")"$'\n' \
+    "$created_lines"
 done
 if [ "$rc" -ne 0 ]; then
   echo "failed to back up volume $volume to ${targets[*]}" >&2
