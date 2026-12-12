@@ -12,6 +12,7 @@ Listing a host's Docker service's backups, taking one now, and keeping one as a 
 
 - The service runs in the cluster. Use the [k3s service backups](k3s-service-backups.md) runbook instead.
 - You want to restore a backup. Use the [Docker service recovery](docker-service-recovery.md) runbook instead.
+- You want to stop a service and pause its backups for a while. Use the [Docker service suspension](docker-service-suspension.md) runbook instead.
 - A host is running Docker services for the first time. Use the [Docker host provisioning](docker-host-provisioning.md) runbook to set up its backups.
 
 ## Before You Start
