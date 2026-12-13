@@ -1,0 +1,41 @@
+# When a scrape target has failed every scrape for 10 minutes, send a warning.
+# A warning, as only its metrics are lost; what it watches may still be fine.
+# 10 minutes, as upstream, rides out nightly reboots (#60) and pod restarts.
+# One alert per target, unlike upstream's share of a job, which names nothing here.
+# Pods and API servers get node from kube-state-metrics, so a dead node's inhibit mutes them;
+# without it (kube-state-metrics down), they still alert, just unmuted.
+# A daily scrape's failure shows for only about 2 minutes, so it can't fire this.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: target-down
+  namespace: victoria-metrics
+spec:
+  groups:
+  - name: infrastructure
+    rules:
+    - alert: TargetDown
+      expr: |
+        # Hosts and devices: named by instance; kubelet's three paths count as one
+        max by (job, instance, node) (up{pod="", job!="apiserver"} == 0)
+        or
+        # Pods: named by pod, as their instance is an IP that changes
+        (
+          max by (job, namespace, pod) (up{pod!=""} == 0)
+          * on (namespace, pod) group_left (node) topk by (namespace, pod) (1, kube_pod_info{job="kube-state-metrics"})
+          or on (job, namespace, pod) max by (job, namespace, pod) (up{pod!=""} == 0)
+        )
+        or
+        # API servers: node from the address
+        (
+          max by (job, instance) (up{job="apiserver"} == 0)
+          * on (instance) group_left (node) label_replace(kube_node_info{job="kube-state-metrics"}, "instance", "$1:6443", "internal_ip", "(.*)")
+          or on (job, instance) max by (job, instance) (up{job="apiserver"} == 0)
+        )
+      for: 10m
+      labels:
+        severity: warning
+      annotations:
+        summary: A scrape target is down.
+        description: "{{ $labels.job }} on {{ with $labels.pod }}{{ $labels.namespace }}/{{ . }}{{ else }}{{ with $labels.node }}{{ . }}{{ else }}{{ $labels.instance }}{{ end }}{{ end }} has failed every scrape for 10 minutes, so its metrics have stopped; check its scrape error in vmagent."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/TargetDown.md

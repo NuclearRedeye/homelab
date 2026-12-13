@@ -1,0 +1,158 @@
+tests:
+- interval: 1m
+  input_series:
+  # A host's exporter down from 5 to 39, so firing by 16 and clear by 45.
+  - series: 'up{job="node-exporter", instance="slag", node="slag"}'
+    values: '1x4 0x34 1x10'
+  # A host outside the cluster, without node, named by instance.
+  - series: 'up{job="node-exporter", instance="grimlock"}'
+    values: '1x4 0x34 1x10'
+  # Down for 7 minutes, as for a reboot, so never firing.
+  - series: 'up{job="smartctl", instance="grimlock"}'
+    values: '1x4 0x6 1x40'
+  # One of kubelet's three paths down, so one alert for the node.
+  - series: 'up{job="kubelet", instance="swoop", node="swoop", metrics_path="/metrics"}'
+    values: '1x50'
+  - series: 'up{job="kubelet", instance="swoop", node="swoop", metrics_path="/metrics/cadvisor"}'
+    values: '1x50'
+  - series: 'up{job="kubelet", instance="swoop", node="swoop", metrics_path="/metrics/probes"}'
+    values: '1x4 0x34 1x10'
+  # A pod down, named by pod with its node from kube-state-metrics, not by its IP.
+  - series: 'up{job="vmsingle", namespace="vm", pod="vmsingle-0", instance="10.42.1.1:8428"}'
+    values: '1x4 0x34 1x10'
+  - series: 'kube_pod_info{job="kube-state-metrics", namespace="vm", pod="vmsingle-0", node="snarl"}'
+    values: '1x50'
+  # A pod down that kube-state-metrics doesn't know, so still one alert, without node.
+  - series: 'up{job="coredns", namespace="kube-system", pod="coredns-0", instance="10.42.1.2:9153"}'
+    values: '1x4 0x34 1x10'
+  # An API server down, with its node matched from its address.
+  - series: 'up{job="apiserver", instance="10.0.100.43:6443", namespace="default", service="kubernetes"}'
+    values: '1x4 0x34 1x10'
+  - series: 'kube_node_info{job="kube-state-metrics", node="swoop", internal_ip="10.0.100.43"}'
+    values: '1x50'
+  alert_rule_test:
+  - eval_time: 14m
+    groupname: infrastructure
+    alertname: TargetDown
+    exp_alerts: []
+  - eval_time: 16m
+    groupname: infrastructure
+    alertname: TargetDown
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: node-exporter
+        instance: slag
+        node: slag
+      exp_annotations:
+        summary: A scrape target is down.
+        description: "node-exporter on slag has failed every scrape for 10 minutes, so its metrics have stopped; check its scrape error in vmagent."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/TargetDown.md
+    - exp_labels:
+        severity: warning
+        job: node-exporter
+        instance: grimlock
+      exp_annotations:
+        summary: A scrape target is down.
+        description: "node-exporter on grimlock has failed every scrape for 10 minutes, so its metrics have stopped; check its scrape error in vmagent."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/TargetDown.md
+    - exp_labels:
+        severity: warning
+        job: kubelet
+        instance: swoop
+        node: swoop
+      exp_annotations:
+        summary: A scrape target is down.
+        description: "kubelet on swoop has failed every scrape for 10 minutes, so its metrics have stopped; check its scrape error in vmagent."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/TargetDown.md
+    - exp_labels:
+        severity: warning
+        job: vmsingle
+        namespace: vm
+        pod: vmsingle-0
+        node: snarl
+      exp_annotations:
+        summary: A scrape target is down.
+        description: "vmsingle on vm/vmsingle-0 has failed every scrape for 10 minutes, so its metrics have stopped; check its scrape error in vmagent."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/TargetDown.md
+    - exp_labels:
+        severity: warning
+        job: coredns
+        namespace: kube-system
+        pod: coredns-0
+      exp_annotations:
+        summary: A scrape target is down.
+        description: "coredns on kube-system/coredns-0 has failed every scrape for 10 minutes, so its metrics have stopped; check its scrape error in vmagent."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/TargetDown.md
+    - exp_labels:
+        severity: warning
+        job: apiserver
+        instance: 10.0.100.43:6443
+        node: swoop
+      exp_annotations:
+        summary: A scrape target is down.
+        description: "apiserver on swoop has failed every scrape for 10 minutes, so its metrics have stopped; check its scrape error in vmagent."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/TargetDown.md
+  - eval_time: 30m
+    groupname: infrastructure
+    alertname: TargetDown
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        job: node-exporter
+        instance: slag
+        node: slag
+      exp_annotations:
+        summary: A scrape target is down.
+        description: "node-exporter on slag has failed every scrape for 10 minutes, so its metrics have stopped; check its scrape error in vmagent."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/TargetDown.md
+    - exp_labels:
+        severity: warning
+        job: node-exporter
+        instance: grimlock
+      exp_annotations:
+        summary: A scrape target is down.
+        description: "node-exporter on grimlock has failed every scrape for 10 minutes, so its metrics have stopped; check its scrape error in vmagent."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/TargetDown.md
+    - exp_labels:
+        severity: warning
+        job: kubelet
+        instance: swoop
+        node: swoop
+      exp_annotations:
+        summary: A scrape target is down.
+        description: "kubelet on swoop has failed every scrape for 10 minutes, so its metrics have stopped; check its scrape error in vmagent."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/TargetDown.md
+    - exp_labels:
+        severity: warning
+        job: vmsingle
+        namespace: vm
+        pod: vmsingle-0
+        node: snarl
+      exp_annotations:
+        summary: A scrape target is down.
+        description: "vmsingle on vm/vmsingle-0 has failed every scrape for 10 minutes, so its metrics have stopped; check its scrape error in vmagent."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/TargetDown.md
+    - exp_labels:
+        severity: warning
+        job: coredns
+        namespace: kube-system
+        pod: coredns-0
+      exp_annotations:
+        summary: A scrape target is down.
+        description: "coredns on kube-system/coredns-0 has failed every scrape for 10 minutes, so its metrics have stopped; check its scrape error in vmagent."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/TargetDown.md
+    - exp_labels:
+        severity: warning
+        job: apiserver
+        instance: 10.0.100.43:6443
+        node: swoop
+      exp_annotations:
+        summary: A scrape target is down.
+        description: "apiserver on swoop has failed every scrape for 10 minutes, so its metrics have stopped; check its scrape error in vmagent."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/TargetDown.md
+  # All back at 40, so clear.
+  - eval_time: 45m
+    groupname: infrastructure
+    alertname: TargetDown
+    exp_alerts: []

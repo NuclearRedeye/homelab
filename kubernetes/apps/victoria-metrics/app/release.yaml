@@ -203,6 +203,14 @@ spec:
           - source_matchers: [alertname="KubeContainerOOMKilled"]
             target_matchers: [alertname="KubePodCrashLooping"]
             equal: [namespace, pod, container]
+          # A host's node-exporter down mutes its other alerts, so one dead host is one alert (#339).
+          - source_matchers: [alertname="TargetDown", job="node-exporter"]
+            target_matchers: [alertname=~".+"]
+            equal: [instance]
+          # node=~".+" as Alertmanager treats a label missing on both sides as equal.
+          - source_matchers: [alertname="TargetDown", job="node-exporter", node=~".+"]
+            target_matchers: [alertname=~".+"]
+            equal: [node]
         receivers:
           - name: blackhole
           - name: healthchecks
@@ -404,6 +412,10 @@ spec:
             AlertingRulesError:
               enabled: false
             RecordingRulesError:
+              enabled: false
+        general.rules:
+          rules:
+            TargetDown:
               enabled: false
         node.rules:
           rules:
