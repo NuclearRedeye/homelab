@@ -1,0 +1,64 @@
+tests:
+- interval: 1m
+  input_series:
+  # Errors every minute from 5, so firing by 11.
+  - series: 'vmalert_recording_rules_errors_total{pod="a", instance="a:8080", group="g", recording="broken:sum"}'
+    values: '_x4 0+1x40'
+  # Errors every minute from 5; vmalert restarts at 9 and its counter starts again, so still one alert by 11.
+  - series: 'vmalert_recording_rules_errors_total{pod="a", instance="a:8080", group="g", recording="restarted:sum"}'
+    values: '_x4 0+1x4'
+  - series: 'vmalert_recording_rules_errors_total{pod="b", instance="b:8080", group="g", recording="restarted:sum"}'
+    values: '_x9 0+1x35'
+  # One error at 5, then clean, so never firing.
+  - series: 'vmalert_recording_rules_errors_total{pod="a", instance="a:8080", group="g", recording="flaky:sum"}'
+    values: '_x4 0 1x40'
+  alert_rule_test:
+  - eval_time: 9m
+    groupname: infrastructure
+    alertname: RecordingRulesError
+    exp_alerts: []
+  - eval_time: 11m
+    groupname: infrastructure
+    alertname: RecordingRulesError
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        group: g
+        recording: broken:sum
+      exp_annotations:
+        summary: A recording rule is failing to evaluate.
+        description: "Recording broken:sum in group g has kept failing to evaluate for 5 minutes, so its series has gaps; check vmalert's logs for the error."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/RecordingRulesError.md
+    - exp_labels:
+        severity: warning
+        group: g
+        recording: restarted:sum
+      exp_annotations:
+        summary: A recording rule is failing to evaluate.
+        description: "Recording restarted:sum in group g has kept failing to evaluate for 5 minutes, so its series has gaps; check vmalert's logs for the error."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/RecordingRulesError.md
+  - eval_time: 20m
+    groupname: infrastructure
+    alertname: RecordingRulesError
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        group: g
+        recording: broken:sum
+      exp_annotations:
+        summary: A recording rule is failing to evaluate.
+        description: "Recording broken:sum in group g has kept failing to evaluate for 5 minutes, so its series has gaps; check vmalert's logs for the error."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/RecordingRulesError.md
+    - exp_labels:
+        severity: warning
+        group: g
+        recording: restarted:sum
+      exp_annotations:
+        summary: A recording rule is failing to evaluate.
+        description: "Recording restarted:sum in group g has kept failing to evaluate for 5 minutes, so its series has gaps; check vmalert's logs for the error."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/RecordingRulesError.md
+  # Errors stop at 44, so all clear once a 5-minute window passes without them.
+  - eval_time: 50m
+    groupname: infrastructure
+    alertname: RecordingRulesError
+    exp_alerts: []

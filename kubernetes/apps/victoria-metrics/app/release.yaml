@@ -403,6 +403,8 @@ spec:
           rules:
             AlertingRulesError:
               enabled: false
+            RecordingRulesError:
+              enabled: false
         node.rules:
           rules:
             # Joins node-exporter to its pods, which don't exist when it runs on the hosts; nothing reads it.
