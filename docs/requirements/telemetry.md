@@ -86,3 +86,28 @@ The telemetry system shall deploy its alert conditions and channels from definit
 Where a source supports it, the telemetry system should receive that source's telemetry encrypted in transit.
 - Verify: list each source and whether its telemetry is encrypted; every unencrypted source has a reason.
 - Status: proposed
+
+## TEL-018 One name per machine
+The telemetry system shall identify each host and device by its own hostname in all of its metrics and logs, including as the node name of a host that's a cluster node.
+- Verify: filter each host's and device's metrics and logs by its name; both return data, and no other name appears for it.
+- Status: proposed
+
+## TEL-019 One name per service
+The telemetry system shall identify each service by one name in all of its metrics and logs, whether it runs in the cluster or on a host.
+- Verify: filter one cluster service and one host service by name; their resource use, volumes, backups and logs all return data.
+- Status: proposed
+
+## TEL-020 Service tier
+The telemetry system shall show each service's tier: platform or app.
+- Verify: list every service with its tier; none is missing one.
+- Status: proposed
+
+## TEL-021 Stock producers
+The telemetry system shall collect from producers as released, changing only their configuration.
+- Verify: list each producer; none is patched, forked or rebuilt.
+- Status: proposed
+
+## TEL-022 Metrics shaped at collection
+Where metrics need relabelling or dropping, the telemetry system shall do it where it collects them, not in producers or dashboards.
+- Verify: every relabelling and drop rule is in the collection config.
+- Status: proposed

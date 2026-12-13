@@ -52,3 +52,15 @@ One-line explainers for the terms used across this repo.
 - **Thin pool**: an LVM pool that hands out space to volumes only as they write.
 - **Volume group**: LVM's pool of one or more disks that logical volumes are cut from.
 - **StorageClass**: tells Kubernetes how to create volumes, e.g. with three replicas.
+
+## Telemetry
+
+- **Host**: a machine running NixOS from this repo, such as grimlock or slag.
+- **Device**: network kit read over SNMP and syslog, such as the router or the NAS.
+- **Node**: a host that's part of the k3s cluster.
+- **Service**: something this repo deploys and runs: a namespace in the cluster, or a compose service on a host.
+- **Tier**: where something sits: the cluster underneath, then platform and app services on top.
+- **Platform**: services that give every app a capability, such as routing, sign-in, backups or telemetry.
+- **App**: a service used for its own sake, such as the blog or Home Assistant.
+- **Unit**: a systemd service, timer or other unit on a host; not a service.
+- **Producer**: the stock exporter or log source a signal comes from, such as node-exporter or journald.
