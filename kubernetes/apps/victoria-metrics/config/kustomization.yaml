@@ -9,6 +9,7 @@ resources:
 - logs-ingest.yaml
 - syslog.yaml
 - alerts
+- dashboards
 - grafana-network-policy.yaml
 - grafana-route.yaml
 - alertmanager-route.yaml
