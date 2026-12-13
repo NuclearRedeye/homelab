@@ -8,4 +8,5 @@ resources:
 - KubePodNotReady.yaml
 - PushoverDeliveryFailed.yaml
 - RecordingRulesError.yaml
+- TargetDown.yaml
 - VolumeBackupOverdue.yaml
