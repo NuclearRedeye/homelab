@@ -1758,6 +1758,102 @@
           "sort": "desc"
         }
       }
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Log errors and warnings",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "VictoriaLogs"
+      },
+      "description": "Journal entries at warning priority or worse, per host.",
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "VictoriaLogs"
+          },
+          "refId": "A",
+          "queryType": "statsRange",
+          "editorMode": "code",
+          "expr": "_HOSTNAME:in($host) PRIORITY:<=4 | format if (PRIORITY:in(0,1,2,3)) \"error\" as level | format if (PRIORITY:4) \"warning\" as level | format if (PRIORITY:in(5,6)) \"info\" as level | format if (PRIORITY:7) \"debug\" as level | stats by (_HOSTNAME, level) count() entries",
+          "legendFormat": "{{_HOSTNAME}} {{level}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "type": "logs",
+      "title": "Logs",
+      "datasource": {
+        "type": "victoriametrics-logs-datasource",
+        "uid": "VictoriaLogs"
+      },
+      "description": "The chosen hosts' journals, newest first: units, kernel, k3s on nodes and Docker containers on grimlock.",
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 24,
+        "h": 14
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "VictoriaLogs"
+          },
+          "refId": "A",
+          "queryType": "instant",
+          "editorMode": "code",
+          "expr": "_HOSTNAME:in($host) | format if (PRIORITY:in(0,1,2,3)) \"error\" as level | format if (PRIORITY:4) \"warning\" as level | format if (PRIORITY:in(5,6)) \"info\" as level | format if (PRIORITY:7) \"debug\" as level | fields _time, _msg, _HOSTNAME, _SYSTEMD_UNIT, level"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true,
+        "dedupStrategy": "none",
+        "prettifyLogMessage": false
+      }
     }
   ]
 }
