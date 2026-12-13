@@ -1,5 +1,36 @@
 # Hosts serve smartctl_exporter over the same mTLS as node-exporter
-# (nixos/modules/smartctl-exporter.nix).
+# (nixos/modules/smartctl-exporter.nix), and are found the same way: cluster nodes
+# from Kubernetes, other hosts listed.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMNodeScrape
+metadata:
+  name: smartctl
+  namespace: victoria-metrics
+spec:
+  scheme: https
+  tlsConfig:
+    ca:
+      secret:
+        name: vmagent-tls
+        key: ca.crt
+    cert:
+      secret:
+        name: vmagent-tls
+        key: tls.crt
+    keySecret:
+      name: vmagent-tls
+      key: tls.key
+  relabelConfigs:
+  - targetLabel: job
+    replacement: smartctl
+  - sourceLabels: [__meta_kubernetes_node_name]
+    targetLabel: __address__
+    replacement: $1.${LAN_DOMAIN}:9633
+  - sourceLabels: [__meta_kubernetes_node_name]
+    targetLabel: instance
+  - sourceLabels: [__meta_kubernetes_node_name]
+    targetLabel: node
+---
 apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMStaticScrape
 metadata:
@@ -10,9 +41,6 @@ spec:
   targetEndpoints:
   - targets:
     - grimlock.${LAN_DOMAIN}:9633
-    - slag.${LAN_DOMAIN}:9633
-    - snarl.${LAN_DOMAIN}:9633
-    - swoop.${LAN_DOMAIN}:9633
     scheme: https
     tlsConfig:
       ca:
