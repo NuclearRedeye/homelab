@@ -22,9 +22,12 @@
       enable = true;
       # Open to the LAN: mTLS, not the firewall, decides who can scrape
       openFirewall = true;
+      enabledCollectors = [ "systemd" ];
       extraFlags = [
         "--web.config.file=${config.homelab.telemetry.webConfigFile}"
         "--collector.textfile.directory=${config.homelab.telemetry.textfileDir}"
+        # Restart counts, for spotting crash loops (#351)
+        "--collector.systemd.enable-restarts-metrics"
       ];
     };
   };
