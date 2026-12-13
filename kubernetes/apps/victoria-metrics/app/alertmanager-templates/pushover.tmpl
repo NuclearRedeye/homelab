@@ -1,0 +1,13 @@
+{{/* Copied from prometheus/alertmanager v0.35.0 template/default.tmpl (Apache-2.0; see LICENSE and NOTICE), renamed to homelab.*. */}}
+{{ define "homelab.pushover.title" }}{{ template "homelab.subject" . }}{{ end }}
+{{ define "homelab.pushover.message" }}{{ .CommonAnnotations.SortedPairs.Values | join " " }}
+{{ if gt (len .Alerts.Firing) 0 }}
+Alerts Firing:
+{{ template "homelab.alert_list" .Alerts.Firing }}
+{{ end }}
+{{ if gt (len .Alerts.Resolved) 0 }}
+Alerts Resolved:
+{{ template "homelab.alert_list" .Alerts.Resolved }}
+{{ end }}
+{{ end }}
+{{ define "homelab.pushover.url" }}{{ template "homelab.alertmanager_url" . }}{{ end }}
