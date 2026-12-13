@@ -1,0 +1,28 @@
+# When an alerting rule keeps failing to evaluate for 5 minutes, send a warning.
+# A warning, as nothing is down yet; the rule's own problem just goes unwatched until fixed.
+# 5 minutes over a 5-minute window, as upstream, so one slow or flaky query doesn't fire it.
+# Grouped by group and rule, so a vmalert restart (new pod, instance) doesn't split it.
+# Renames the failing rule's alertname to rule, as it would clash with this alert's own.
+# Can't see vmalert's datasource being down, as this query fails too; that's #280.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: alerting-rules-error
+  namespace: victoria-metrics
+spec:
+  groups:
+  - name: infrastructure
+    rules:
+    - alert: AlertingRulesError
+      expr: |
+        sum by (group, rule) (
+          label_replace(increase(vmalert_alerting_rules_errors_total[5m]), "rule", "$1", "alertname", "(.*)")
+        )
+        > 0
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: An alerting rule is failing to evaluate.
+        description: "Rule {{ $labels.rule }} in group {{ $labels.group }} has kept failing to evaluate for 5 minutes, so it can't fire; check vmalert's logs for the error."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/AlertingRulesError.md
