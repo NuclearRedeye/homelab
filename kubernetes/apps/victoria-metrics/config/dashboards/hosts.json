@@ -618,7 +618,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 12,
+        "y": 27,
         "w": 12,
         "h": 8
       },
@@ -690,9 +690,9 @@
         "uid": "VictoriaMetrics"
       },
       "gridPos": {
-        "x": 0,
-        "y": 20,
-        "w": 24,
+        "x": 12,
+        "y": 12,
+        "w": 12,
         "h": 8
       },
       "targets": [
@@ -754,6 +754,427 @@
         }
       },
       "description": "Physical and VLAN interfaces only; sent traffic is drawn below the line."
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Disks",
+      "description": "Physical disks. Used counts the filesystems on each disk; a storage pool disk shows – until its fill is collected (#134). Read, write and busy are averaged over the time range.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "VictoriaMetrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "expr": "max by (instance, device, model) (node_disk_info{job=\"node-exporter\", instance=~\"$host\", device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+\"})",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "expr": "max by (instance, device) (smartctl_device_capacity_bytes{job=\"smartctl\", instance=~\"$host\"})",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "expr": "sum by (instance, device) (label_replace(max by (instance, device) (node_filesystem_size_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\"}) - max by (instance, device) (node_filesystem_avail_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\"}), \"device\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+)(p?[0-9]+)?\"))",
+          "refId": "C",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "expr": "1 - sum by (instance, device) (label_replace(max by (instance, device) (node_filesystem_size_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\"}) - max by (instance, device) (node_filesystem_avail_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\"}), \"device\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+)(p?[0-9]+)?\")) / on (instance, device) max by (instance, device) (smartctl_device_capacity_bytes{job=\"smartctl\", instance=~\"$host\"})",
+          "refId": "D",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "expr": "max by (instance, device) (rate(node_disk_read_bytes_total{job=\"node-exporter\", instance=~\"$host\", device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+\"}[$__range]))",
+          "refId": "E",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "expr": "max by (instance, device) (rate(node_disk_written_bytes_total{job=\"node-exporter\", instance=~\"$host\", device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+\"}[$__range]))",
+          "refId": "F",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "expr": "max by (instance, device) (rate(node_disk_io_time_seconds_total{job=\"node-exporter\", instance=~\"$host\", device=~\"sd[a-z]+|nvme[0-9]+n[0-9]+\"}[$__range]))",
+          "refId": "G",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value #A": true
+            },
+            "renameByName": {
+              "instance": "Host",
+              "device": "Disk",
+              "model": "Model",
+              "Value #B": "Size",
+              "Value #C": "Used",
+              "Value #D": "Free",
+              "Value #E": "Read",
+              "Value #F": "Write",
+              "Value #G": "Busy"
+            },
+            "indexByName": {
+              "instance": 0,
+              "device": 1,
+              "model": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "Value #D": 5,
+              "Value #E": 6,
+              "Value #F": 7,
+              "Value #G": 8
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "–",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Size"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Free"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.1
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.2
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Read"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Bps"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Write"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Bps"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Busy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Host"
+          }
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Filesystems",
+      "description": "Mounted filesystems; free is what's left for unprivileged use.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "VictoriaMetrics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "expr": "max by (instance, mountpoint) (node_filesystem_size_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\", mountpoint!=\"/nix/store\"})",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "expr": "max by (instance, mountpoint) (node_filesystem_size_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\", mountpoint!=\"/nix/store\"}) - max by (instance, mountpoint) (node_filesystem_avail_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\", mountpoint!=\"/nix/store\"})",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "expr": "max by (instance, mountpoint) (node_filesystem_avail_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\", mountpoint!=\"/nix/store\"}) / max by (instance, mountpoint) (node_filesystem_size_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\", mountpoint!=\"/nix/store\"})",
+          "refId": "C",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "instance": "Host",
+              "mountpoint": "Mount",
+              "Value #A": "Size",
+              "Value #B": "Used",
+              "Value #C": "Free"
+            },
+            "indexByName": {
+              "instance": 0,
+              "mountpoint": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "–",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Size"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Used"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Free"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.1
+                    },
+                    {
+                      "color": "green",
+                      "value": 0.2
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "Host"
+          }
+        ]
+      }
     }
   ]
 }
