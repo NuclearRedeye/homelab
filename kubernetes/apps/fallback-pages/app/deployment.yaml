@@ -18,6 +18,8 @@ spec:
       - maxSkew: 1
         topologyKey: kubernetes.io/hostname
         whenUnsatisfiable: DoNotSchedule
+        # Ignore cordoned or down nodes, so a rollout during an upgrade isn't stuck Pending.
+        nodeTaintsPolicy: Honor
         labelSelector:
           matchLabels:
             app.kubernetes.io/name: fallback-pages
@@ -32,9 +34,15 @@ spec:
         ports:
         - name: http
           containerPort: 8080
-        readinessProbe:
+        # Prove the page is served once at start, then check quietly; nginx logs every HTTP probe.
+        startupProbe:
           httpGet:
             path: /under-construction/
+            port: http
+          periodSeconds: 1
+          failureThreshold: 30
+        readinessProbe:
+          tcpSocket:
             port: http
         # Lets Traefik drop the endpoint before nginx stops taking requests.
         lifecycle:
