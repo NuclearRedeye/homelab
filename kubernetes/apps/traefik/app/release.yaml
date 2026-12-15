@@ -17,6 +17,13 @@ spec:
     global:
       # On every entry point; some backends read a header like Remote_User as Remote-User.
       aliasHeadersStrategy: delete
+    # Headers are dropped by default; drop query strings too, as they can carry tokens.
+    accessLog:
+      enabled: true
+      format: json
+      fields:
+        queryParameters:
+          defaultMode: drop
     providers:
       kubernetesGateway:
         enabled: true
