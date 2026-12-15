@@ -39,10 +39,15 @@ spec:
     # The Gateway lives in apps/traefik/config (#97), with our listeners and certificates.
     gateway:
       enabled: false
-    # Paths with these encoded get a 400, so Authelia and the app can't read them differently.
-    # Not needed on web, which only redirects here.
     ports:
       websecure:
+        # The Compose host hands moved hosts on with PROXY protocol, so trust its client IPs.
+        # TODO(#437): Remove, with COMPOSE_HOST_IP, once the router forwards to the cluster.
+        proxyProtocol:
+          trustedIPs:
+          - ${COMPOSE_HOST_IP}/32
+        # Paths with these encoded get a 400, so Authelia and the app can't read them differently.
+        # Not needed on web, which only redirects here.
         http:
           encodedCharacters:
             allowEncodedSlash: false
