@@ -20,6 +20,11 @@
     "managerFilePatterns": ["/^kubernetes/.+\\.ya?ml$/"]
   },
 
+  "kubernetes": {
+    "description": "Off by default. Tracks image tags and apiVersions in plain manifests under apps/; Flux's own images in gotk-components.yaml stay with the flux manager.",
+    "managerFilePatterns": ["/^kubernetes/apps/.+\\.ya?ml$/"]
+  },
+
   "customManagers": [
     {
       "description": "Refs pinned in a Flux Kustomization's postBuild.substitute, marked with a # renovate: comment. The second pattern tracks a branch's commit.",
@@ -50,7 +55,7 @@
   "packageRules": [
     {
       "description": "Pin to immutable digests. Excludes the nix manager: flake inputs are already pinned by flake.lock, so rewriting flake.nix fails.",
-      "matchManagers": ["docker-compose", "github-actions"],
+      "matchManagers": ["docker-compose", "github-actions", "kubernetes"],
       "pinDigests": true
     },
     {
