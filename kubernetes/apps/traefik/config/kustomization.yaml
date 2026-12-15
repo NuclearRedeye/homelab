@@ -4,3 +4,13 @@ resources:
 - certificates.yaml
 - gateway.yaml
 - redirect.yaml
+# Every domain's certificate gets a 4096-bit RSA key, matching the Compose host's (#448 P4).
+patches:
+- target:
+    kind: Certificate
+  patch: |
+    - op: add
+      path: /spec/privateKey
+      value:
+        algorithm: RSA
+        size: 4096
