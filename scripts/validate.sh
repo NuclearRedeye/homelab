@@ -15,6 +15,9 @@ echo "Checking alert rules follow the conventions"
 echo "Testing alert rules"
 ../scripts/test-alerts.sh
 
+echo "Checking Alertmanager templates render"
+../scripts/check-alertmanager-templates.sh
+
 # Not kubernetes/, but the only repo-wide checks CI runs
 echo "Checking Docker services keep their data in labelled volumes"
 ../scripts/check-volumes.sh

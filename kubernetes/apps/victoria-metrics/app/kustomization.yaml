@@ -10,3 +10,11 @@ resources:
 - grafana-volsync-cloud.sops.yaml
 components:
 - ../../../components/volsync
+# Referenced by name from release.yaml, so no hash suffix.
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+- name: alertmanager-templates
+  namespace: victoria-metrics
+  files:
+  - alertmanager-templates/homelab.tmpl
