@@ -1,0 +1,33 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: fallback-pages
+  # A public holding page: nothing behind it to protect.
+  annotations:
+    homelab/public: "true"
+spec:
+  parentRefs:
+  - name: traefik
+    namespace: traefik
+    sectionName: https-cybertron-apex
+  - name: traefik
+    namespace: traefik
+    sectionName: https-cybertron
+  hostnames:
+  - ${CYBERTRON_DOMAIN}
+  - www.${CYBERTRON_DOMAIN}
+  rules:
+  # The image holds several pages, so the route picks one; no domain is baked in.
+  - matches:
+    - path:
+        type: Exact
+        value: /
+    filters:
+    - type: URLRewrite
+      urlRewrite:
+        path:
+          type: ReplaceFullPath
+          replaceFullPath: /under-construction/
+    backendRefs:
+    - name: fallback-pages
+      port: 80

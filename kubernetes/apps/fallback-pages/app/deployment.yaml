@@ -1,0 +1,61 @@
+# Page content lives in NuclearRedeye/fallback-pages; this only runs its image.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fallback-pages
+spec:
+  # Two, on different nodes, so draining or losing one leaves the other serving.
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: fallback-pages
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: fallback-pages
+    spec:
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: fallback-pages
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: nginx
+        image: ghcr.io/nuclearredeye/fallback-pages:main@sha256:f0ada968ff99f27d6e77f946f855f29bbe17a546bb980b6f3ecd996e7019ddb9
+        ports:
+        - name: http
+          containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /under-construction/
+            port: http
+        # Lets Traefik drop the endpoint before nginx stops taking requests.
+        lifecycle:
+          preStop:
+            sleep:
+              seconds: 5
+        resources:
+          requests:
+            cpu: 10m
+            memory: 16Mi
+          limits:
+            memory: 64Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        # nginx writes only under /tmp.
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir: {}

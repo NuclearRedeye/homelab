@@ -1,0 +1,22 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: fallback-pages
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./kubernetes/apps/fallback-pages/app
+  prune: true
+  wait: true
+  timeout: 5m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  # The route needs the domain and the Gateway's apex listener.
+  dependsOn:
+  - name: settings
+  - name: traefik-config
+  postBuild:
+    substituteFrom:
+    - kind: Secret
+      name: cluster-settings

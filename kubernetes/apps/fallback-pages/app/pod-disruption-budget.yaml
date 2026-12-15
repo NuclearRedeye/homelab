@@ -1,0 +1,10 @@
+# A drain waits for the replacement before evicting the second pod.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: fallback-pages
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: fallback-pages
