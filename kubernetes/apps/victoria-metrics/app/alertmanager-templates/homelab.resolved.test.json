@@ -1,0 +1,38 @@
+{
+  "receiver": "warning",
+  "status": "resolved",
+  "alerts": [
+    {
+      "status": "resolved",
+      "labels": {
+        "alertname": "NodeFilesystemAlmostOutOfSpace",
+        "instance": "slag",
+        "mountpoint": "/",
+        "severity": "warning"
+      },
+      "annotations": {
+        "summary": "A filesystem is almost out of space.",
+        "description": "Filesystem / on slag has 4% space left; free some up or grow it before it fills.",
+        "runbook_url": "https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/NodeFilesystemAlmostOutOfSpace.md",
+        "dashboard_url": "https://grafana.example.com/d/hosts?var-host=slag"
+      },
+      "startsAt": "2026-12-15T19:25:00Z",
+      "endsAt": "2026-12-16T00:25:00Z",
+      "generatorURL": "https://grafana.example.com/explore",
+      "fingerprint": "slag"
+    }
+  ],
+  "groupLabels": {
+    "alertname": "NodeFilesystemAlmostOutOfSpace"
+  },
+  "commonLabels": {
+    "alertname": "NodeFilesystemAlmostOutOfSpace",
+    "mountpoint": "/",
+    "severity": "warning"
+  },
+  "commonAnnotations": {
+    "summary": "A filesystem is almost out of space.",
+    "runbook_url": "https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/NodeFilesystemAlmostOutOfSpace.md"
+  },
+  "externalURL": "https://alertmanager.example.com"
+}

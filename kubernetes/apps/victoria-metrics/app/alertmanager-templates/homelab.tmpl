@@ -1,0 +1,35 @@
+{{/* Notifications say what, where and what to do; Alertmanager's own pages hold the detail. */}}
+
+{{ define "homelab.title" -}}
+{{ if eq .Status "resolved" }}Resolved: {{ end }}{{ or .CommonAnnotations.summary .CommonLabels.alertname }}
+{{- end }}
+
+{{/* HTML, so Pushover and email can share it. Pushover keeps newlines; email needs pre-line. */}}
+{{ define "homelab.body" -}}
+{{ $alerts := .Alerts.Firing }}{{ if eq .Status "resolved" }}{{ $alerts = .Alerts.Resolved }}{{ end -}}
+{{- /* A few lines, so the footer stays within Pushover's 1024 characters. */ -}}
+{{ range $i, $alert := $alerts }}{{ if lt $i 3 -}}
+{{ or .Annotations.description .Annotations.summary .Labels.alertname }} <a href="{{ template "homelab.dashboard_url" . }}">Dashboard</a>
+{{ end }}{{ end -}}
+{{ if gt (len $alerts) 3 }}Showing 3 of {{ len $alerts }}.
+{{ end -}}
+{{- /* A group sends one notice, so ones that resolved alongside firing ones get no notice of their own. */ -}}
+{{ if and (eq .Status "firing") .Alerts.Resolved }}{{ len .Alerts.Resolved }} more resolved.
+{{ end }}
+<b>{{ .CommonLabels.alertname }}</b>{{ with .CommonAnnotations.runbook_url }} · <a href="{{ . }}">Runbook</a>{{ end }}
+{{- end }}
+
+{{/* The rule's dashboard_url from an hour before firing to an hour after firing or resolving, or Grafana's home when it names none. */}}
+{{ define "homelab.dashboard_url" -}}
+{{ with .Annotations.dashboard_url -}}
+{{ $end := $.StartsAt }}{{ if eq $.Status "resolved" }}{{ $end = $.EndsAt }}{{ end -}}
+{{/* One action, as HTML escaping rejects a URL whose ? or & depends on a branch. */ -}}
+{{ printf "%s%sfrom=%d&to=%d" . (or (and (match `\?` .) "&") "?") ($.StartsAt.Add -3600000000000).UnixMilli ($end.Add 3600000000000).UnixMilli }}
+{{- else -}}
+https://grafana.${CYBERTRON_DOMAIN}
+{{- end }}
+{{- end }}
+
+{{ define "homelab.email.html" -}}
+<div style="white-space: pre-line">{{ template "homelab.body" . }}</div>
+{{- end }}

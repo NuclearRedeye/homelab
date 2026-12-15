@@ -144,7 +144,7 @@ spec:
     vmalert:
       spec:
         useStrictSecurity: true
-        # The chart builds each alert's Source link to Grafana Explore, but finds no host as we route Grafana ourselves.
+        # Grafana's address: rules' dashboard_url use it, and the chart's Source link needs it as we route Grafana ourselves.
         extraArgs:
           external.url: https://grafana.${CYBERTRON_DOMAIN}
         resources:
@@ -154,16 +154,14 @@ spec:
     alertmanager:
       spec:
         useStrictSecurity: true
-        # Links in notifications; served by config/alertmanager-route.yaml.
+        # Alertmanager's own address, for its UI's links; served by config/alertmanager-route.yaml.
         externalURL: https://alertmanager.${CYBERTRON_DOMAIN}
         # Mounted at /etc/vm/secrets/alertmanager-delivery/, read by the *_file fields below.
         secrets:
           - alertmanager-delivery
         # Our own notification formats, used by name in the receivers below.
         templates:
-          - { name: alertmanager-templates, key: common.tmpl }
-          - { name: alertmanager-templates, key: pushover.tmpl }
-          - { name: alertmanager-templates, key: email.tmpl }
+          - { name: alertmanager-templates, key: homelab.tmpl }
         resources:
           requests: { cpu: 25m, memory: 64Mi }
           limits: { memory: 128Mi }
@@ -219,18 +217,22 @@ spec:
             pushover_configs:
               - user_key_file: /etc/vm/secrets/alertmanager-delivery/pushover-user-key
                 token_file: /etc/vm/secrets/alertmanager-delivery/pushover-token
-                title: '{{ template "homelab.pushover.title" . }}'
-                message: '{{ template "homelab.pushover.message" . }}'
-                url: '{{ template "homelab.pushover.url" . }}'
+                title: '{{ template "homelab.title" . }}'
+                message: '{{ template "homelab.body" . }}'
+                html: true
+                # The body carries the links, so no Alertmanager link.
+                url: ""
                 priority: "0"
           - name: critical
             pushover_configs:
               # Emergency repeats every retry until acknowledged or expired; resolved notices are normal.
               - user_key_file: /etc/vm/secrets/alertmanager-delivery/pushover-user-key
                 token_file: /etc/vm/secrets/alertmanager-delivery/pushover-token
-                title: '{{ template "homelab.pushover.title" . }}'
-                message: '{{ template "homelab.pushover.message" . }}'
-                url: '{{ template "homelab.pushover.url" . }}'
+                title: '{{ template "homelab.title" . }}'
+                message: '{{ template "homelab.body" . }}'
+                html: true
+                # The body carries the links, so no Alertmanager link.
+                url: ""
                 priority: '{{ if eq .Status "firing" }}2{{ else }}0{{ end }}'
                 retry: 1m
                 expire: 3h
@@ -240,7 +242,7 @@ spec:
                 smarthost: ${ALERT_SMTP_HOST}
                 auth_username: ${ALERT_EMAIL_FROM}
                 auth_password_file: /etc/vm/secrets/alertmanager-delivery/smtp-password
-                headers: { Subject: '{{ template "homelab.email.subject" . }}' }
+                headers: { Subject: '{{ template "homelab.title" . }}' }
                 html: '{{ template "homelab.email.html" . }}'
                 send_resolved: true
           - name: email
@@ -250,7 +252,7 @@ spec:
                 smarthost: ${ALERT_SMTP_HOST}
                 auth_username: ${ALERT_EMAIL_FROM}
                 auth_password_file: /etc/vm/secrets/alertmanager-delivery/smtp-password
-                headers: { Subject: '{{ template "homelab.email.subject" . }}' }
+                headers: { Subject: '{{ template "homelab.title" . }}' }
                 html: '{{ template "homelab.email.html" . }}'
                 send_resolved: true
 

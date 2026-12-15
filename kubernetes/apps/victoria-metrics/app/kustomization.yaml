@@ -17,6 +17,4 @@ configMapGenerator:
 - name: alertmanager-templates
   namespace: victoria-metrics
   files:
-  - alertmanager-templates/common.tmpl
-  - alertmanager-templates/pushover.tmpl
-  - alertmanager-templates/email.tmpl
+  - alertmanager-templates/homelab.tmpl

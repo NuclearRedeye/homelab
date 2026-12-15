@@ -28,10 +28,18 @@ names=$(yq '.spec.values.alertmanager.config.receivers' "$app/release.yaml" \
   | grep -oE '\{\{ *template "[^"]+"' | sed -E 's/.*"([^"]+)"/\1/' | sort -u)
 [[ -n $names ]] || fail "$app/release.yaml" "no receiver uses a template; has the config moved?"
 
-# Renders against amtool's example alert, with the built-in templates loaded too.
+# Renders against amtool's example alert and our samples, which reach the branches it doesn't.
+# Both ways, as HTML escaping rejects some templates that render fine as text.
+samples=("$templates"/*.test.json)
+[[ -e ${samples[0]} ]] || fail "$templates" "no *.test.json sample alerts"
 for name in $names; do
-  amtool template render --template.glob="$templates/*.tmpl" --template.text="{{ template \"$name\" . }}" >/dev/null \
-    || fail "$app/release.yaml" "template \"$name\" doesn't render from $templates"
+  for type in text html; do
+    for data in "" "${samples[@]}"; do
+      amtool template render --template.glob="$templates/*.tmpl" --template.type="$type" \
+        ${data:+--template.data="$data"} --template.text="{{ template \"$name\" . }}" >/dev/null \
+        || fail "$app/release.yaml" "template \"$name\" doesn't render as $type with ${data:-the amtool example}"
+    done
+  done
 done
 
 exit "$failed"
