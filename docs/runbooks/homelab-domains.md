@@ -43,6 +43,13 @@ Each line reads `CYBERTRON_DOMAIN: <real domain>`. The codename is used, lowerca
 5. In `kubernetes/apps/traefik/config/`, copy an existing domain's `Certificate` in `certificates.yaml` and its `https-<codename>` listener in `gateway.yaml`, then rename them.
 6. Run `scripts/validate.sh`, then open a PR.
 
+### Serve a Domain's Apex
+
+The `*.<domain>` listener doesn't match the bare domain, so the apex needs its own listener. The certificate already covers it.
+
+1. In `gateway.yaml`, copy the domain's `https-<codename>` listener, rename it `https-<codename>-apex` and set `hostname: "${<CODENAME>_DOMAIN}"`.
+2. Run `scripts/validate.sh`, then open a PR. Apex routes attach with `sectionName: https-<codename>-apex`.
+
 ### Remove a Domain
 
 1. Find its codename using Look Up a Codename.
@@ -53,7 +60,7 @@ Each line reads `CYBERTRON_DOMAIN: <real domain>`. The codename is used, lowerca
    ```
 
    Good output lists only `kubernetes/apps/traefik/config/` files, which the next steps edit.
-3. Remove its `Certificate` from `certificates.yaml` and its listener from `gateway.yaml`, then its placeholder from `validate.sh`.
+3. Remove its `Certificate` from `certificates.yaml` and its listeners from `gateway.yaml`, including any `https-<codename>-apex`, then its placeholder from `validate.sh`.
 4. Remove the setting:
 
    ```sh
@@ -78,6 +85,6 @@ kubectl get certificate -n traefik
 kubectl get gateway -n traefik traefik -o jsonpath='{range .status.listeners[*]}{.name}{"\t"}{.conditions[?(@.type=="Programmed")].status}{"\n"}{end}'
 ```
 
-- Good: one `Certificate` per codename, each `READY True`, and one `https-<codename>` listener per codename, each `True`. A removed codename appears in neither.
+- Good: one `Certificate` per codename, each `READY True`, and one `https-<codename>` listener per codename, plus `https-<codename>-apex` where the apex is served, each `True`. A removed codename appears in neither.
 - A new `Certificate` stays `False`: issuance takes a few minutes. If it's still `False` after 10, `kubectl describe certificate -n traefik <codename>` names the failing step. A Cloudflare permission error means step 2 of Add a Domain was missed.
 - A listener is `False`: its `<codename>-tls` Secret doesn't exist yet. It turns `True` once the `Certificate` is ready.
