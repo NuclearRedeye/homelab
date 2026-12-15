@@ -5,6 +5,7 @@ resources:
 - node-exporter-scrape.yaml
 - cadvisor-scrape.yaml
 - smartctl-scrape.yaml
+- linstor-scrape.yaml
 - snmp-scrape.yaml
 - logs-ingest.yaml
 - syslog.yaml

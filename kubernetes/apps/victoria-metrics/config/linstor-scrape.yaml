@@ -1,0 +1,16 @@
+# The LINSTOR controller serves pool and volume metrics for every node on its API port.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape
+metadata:
+  name: linstor-controller
+  namespace: victoria-metrics
+spec:
+  namespaceSelector:
+    matchNames:
+    - piraeus-datastore
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: linstor-controller
+  endpoints:
+  - port: api
+    path: /metrics
