@@ -42,7 +42,7 @@ spec:
       # Must match the bundled operator's appVersion.
       VM_OPERATOR_REF: v0.76.0
       # Must match the chart's global.versions.logs.
-      VL_REF: v1.55.0
+      VL_REF: v1.56.0
       # renovate: datasource=custom.grafana-plugins depName=victoriametrics-logs-datasource
       VL_DATASOURCE_VERSION: 0.34.0
       # renovate: datasource=github-tags depName=prometheus-operator/kube-prometheus
