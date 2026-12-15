@@ -16,7 +16,8 @@
 {{- /* A group sends one notice, so ones that resolved alongside firing ones get no notice of their own. */ -}}
 {{ if and (eq .Status "firing") .Alerts.Resolved }}{{ len .Alerts.Resolved }} more resolved.
 {{ end }}
-<b>{{ .CommonLabels.alertname }}</b>{{ with .CommonAnnotations.runbook_url }} · <a href="{{ . }}">Runbook</a>{{ end }}
+{{- /* Every rule should have a runbook; the list of them is the next best thing. */}}
+<b>{{ .CommonLabels.alertname }}</b> · <a href="{{ or .CommonAnnotations.runbook_url "https://github.com/NuclearRedeye/homelab/tree/main/docs/runbooks/alerts" }}">Runbook</a>
 {{- end }}
 
 {{/* The rule's dashboard_url from an hour before firing to an hour after firing or resolving, or Grafana's home when it names none. */}}
