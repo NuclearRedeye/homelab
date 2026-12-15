@@ -6,6 +6,7 @@ resources:
 - KubeJobFailed.yaml
 - KubePodCrashLooping.yaml
 - KubePodNotReady.yaml
+- LinstorStoragePoolAtCapacity.yaml
 - PushoverDeliveryFailed.yaml
 - RecordingRulesError.yaml
 - TargetDown.yaml
