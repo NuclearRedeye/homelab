@@ -38,6 +38,7 @@ declare -A placeholders=(
   [SYSLOG_IP]=192.168.0.4
   [ROUTER_IP]=192.168.0.5
   [NAS_IP]=192.168.0.6
+  [COMPOSE_HOST_IP]=192.168.0.7
   [CYBERTRON_DOMAIN]=example.com
   [JUNKION_DOMAIN]=example.net
   [QUINTESSA_DOMAIN]=example.org
