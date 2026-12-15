@@ -1,4 +1,5 @@
 # Page content lives in NuclearRedeye/fallback-pages; this only runs its image.
+# See docs/adr/0007-only-prebuilt-artefacts-and-their-config.md.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
