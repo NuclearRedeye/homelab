@@ -25,8 +25,16 @@
       # Encrypt Secrets at rest in etcd; secretbox over the aescbc default
       "--secrets-encryption"
       "--secrets-encryption-provider=secretbox"
+
+      # On reboot, stop pods cleanly first: MetalLB hands its addresses over at
+      # once, not after peers time out. Ordinary pods get 20 s, critical 10 s.
+      "--kubelet-arg=shutdown-grace-period=30s"
+      "--kubelet-arg=shutdown-grace-period-critical-pods=10s"
     ];
   };
+
+  # kubelet holds shutdown with an inhibitor lock, which logind caps at 5 s by default
+  services.logind.settings.Login.InhibitDelayMaxSec = 30;
 
   sops.secrets.api_vip.sopsFile = ../../secrets/k3s.yaml;
 
