@@ -24,6 +24,10 @@ spec:
       fields:
         queryParameters:
           defaultMode: drop
+    # Give up on an unreachable backend fast, so a retry can try another pod (#448 P6).
+    # All backends are on the LAN; the chart has no dialTimeout value.
+    additionalArguments:
+    - --serversTransport.forwardingTimeouts.dialTimeout=1s
     providers:
       kubernetesGateway:
         enabled: true
