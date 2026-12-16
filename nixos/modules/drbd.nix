@@ -12,8 +12,11 @@
   ];
   boot.extraModprobeConfig = "options drbd usermode_helper=disabled";
 
-  # Loads dm-thin-pool in the initrd and adds thin_check, so LVM activates the pool at boot (#141)
+  # Points lvm.conf at thin_check, so LVM can activate the pool at boot (#141)
   services.lvm.boot.thin.enable = true;
+
+  # Root isn't on LVM; switch-root kills initrd activation and its marker blocks a retry (#469)
+  boot.initrd.services.lvm.enable = false;
 
   # Discards pass through ext4 and DRBD to the thin pool
   services.fstrim.enable = true;
