@@ -1,0 +1,63 @@
+tests:
+- interval: 5m
+  input_series:
+  # 100 GiB pools, 70% or 85% full. slag is over 80% from 15m to 40m.
+  - series: 'linstor_storage_pool_capacity_total_bytes{job="linstor-controller", instance="10.42.2.124:3370", node="slag", storage_pool="thin", driver="LVM_THIN"}'
+    values: '107374182400x12'
+  - series: 'linstor_storage_pool_capacity_free_bytes{job="linstor-controller", instance="10.42.2.124:3370", node="slag", storage_pool="thin", driver="LVM_THIN"}'
+    values: '32212254720x2 16106127360x5 32212254720x4'
+  # snarl sits just under, at 79%.
+  - series: 'linstor_storage_pool_capacity_total_bytes{job="linstor-controller", instance="10.42.2.124:3370", node="snarl", storage_pool="thin", driver="LVM_THIN"}'
+    values: '107374182400x12'
+  - series: 'linstor_storage_pool_capacity_free_bytes{job="linstor-controller", instance="10.42.2.124:3370", node="snarl", storage_pool="thin", driver="LVM_THIN"}'
+    values: '22548578304x12'
+  # swoop is over for just under 15 minutes, 15m to 29m, as a backup clone might be.
+  - series: 'linstor_storage_pool_capacity_total_bytes{job="linstor-controller", instance="10.42.2.124:3370", node="swoop", storage_pool="thin", driver="LVM_THIN"}'
+    values: '107374182400x12'
+  - series: 'linstor_storage_pool_capacity_free_bytes{job="linstor-controller", instance="10.42.2.124:3370", node="swoop", storage_pool="thin", driver="LVM_THIN"}'
+    values: '32212254720x2 16106127360x2 32212254720x6'
+  alert_rule_test:
+  # slag and swoop both over for 14 minutes.
+  - eval_time: 29m
+    groupname: infrastructure
+    alertname: LinstorStoragePoolAtCapacity
+    exp_alerts: []
+  - eval_time: 30m
+    groupname: infrastructure
+    alertname: LinstorStoragePoolAtCapacity
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        node: slag
+        storage_pool: thin
+      exp_annotations:
+        summary: A LINSTOR storage pool is almost full.
+        description: "Pool thin on slag is 85% full; free space before it fills and stops writes to its volumes."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/LinstorStoragePoolAtCapacity.md
+        dashboard_url: '/d/hosts?var-host=slag'
+  # slag back under from 45m.
+  - eval_time: 50m
+    groupname: infrastructure
+    alertname: LinstorStoragePoolAtCapacity
+    exp_alerts: []
+# A pool left inactive after boot reports 0 free of its real total, so reads as full (#141).
+- interval: 5m
+  input_series:
+  - series: 'linstor_storage_pool_capacity_total_bytes{job="linstor-controller", instance="10.42.2.124:3370", node="snarl", storage_pool="thin", driver="LVM_THIN"}'
+    values: '117885108224x6'
+  - series: 'linstor_storage_pool_capacity_free_bytes{job="linstor-controller", instance="10.42.2.124:3370", node="snarl", storage_pool="thin", driver="LVM_THIN"}'
+    values: '0x6'
+  alert_rule_test:
+  - eval_time: 15m
+    groupname: infrastructure
+    alertname: LinstorStoragePoolAtCapacity
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        node: snarl
+        storage_pool: thin
+      exp_annotations:
+        summary: A LINSTOR storage pool is almost full.
+        description: "Pool thin on snarl is 100% full; free space before it fills and stops writes to its volumes."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/LinstorStoragePoolAtCapacity.md
+        dashboard_url: '/d/hosts?var-host=snarl'

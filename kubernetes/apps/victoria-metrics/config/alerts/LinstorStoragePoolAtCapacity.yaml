@@ -1,0 +1,29 @@
+# When a node's LINSTOR thin pool is over 80% full for 15 minutes, send a warning.
+# A full pool stops writes to every volume on it, and replicas fill every node's pool alike, so failover won't help.
+# The pool takes its whole disk, so it can't grow; making room means deleting data, which takes time to plan.
+# A warning, as caps (MaxOversubscriptionRatio 1) keep growth slow; volumes' own alerts usually fire first.
+# 15 minutes rides out a backup's short-lived clone.
+# Metadata use isn't checked: it was 1.98% at 10.38% data (#134).
+# Grouped by node and pool, as instance and pod name the controller, which moves on restart.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: linstor-storage-pool-at-capacity
+  namespace: victoria-metrics
+spec:
+  groups:
+  - name: infrastructure
+    rules:
+    - alert: LinstorStoragePoolAtCapacity
+      expr: |
+        1 - max by (node, storage_pool) (linstor_storage_pool_capacity_free_bytes{job="linstor-controller", driver="LVM_THIN"})
+          / max by (node, storage_pool) (linstor_storage_pool_capacity_total_bytes{job="linstor-controller", driver="LVM_THIN"})
+        > 0.8
+      for: 15m
+      labels:
+        severity: warning
+      annotations:
+        summary: A LINSTOR storage pool is almost full.
+        description: "Pool {{ $labels.storage_pool }} on {{ $labels.node }} is {{ $value | humanizePercentage }} full; free space before it fills and stops writes to its volumes."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/LinstorStoragePoolAtCapacity.md
+        dashboard_url: '{{ $externalURL }}/d/hosts?var-host={{ $labels.node }}'
