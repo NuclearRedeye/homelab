@@ -40,7 +40,7 @@ tests:
     groupname: infrastructure
     alertname: LinstorStoragePoolAtCapacity
     exp_alerts: []
-# A pool left inactive after boot reports 0 free of its real total, so reads as full (#141).
+# A pool left inactive after boot reports 0 free of its real total, so reads as full (#469).
 - interval: 5m
   input_series:
   - series: 'linstor_storage_pool_capacity_total_bytes{job="linstor-controller", instance="10.42.2.124:3370", node="snarl", storage_pool="thin", driver="LVM_THIN"}'
