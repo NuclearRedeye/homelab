@@ -759,7 +759,7 @@
       "id": 11,
       "type": "table",
       "title": "Disks",
-      "description": "Physical disks. Used counts the filesystems on each disk; a storage pool disk shows – until its fill is collected (#134). Read, write and busy are averaged over the time range.",
+      "description": "Physical disks. Used counts the filesystems on each disk; a disk with none, the cluster nodes' storage pool disk, shows its LINSTOR pool's use instead. Read, write and busy are averaged over the time range.",
       "datasource": {
         "type": "prometheus",
         "uid": "VictoriaMetrics"
@@ -798,7 +798,7 @@
             "type": "prometheus",
             "uid": "VictoriaMetrics"
           },
-          "expr": "sum by (instance, device) (label_replace(max by (instance, device) (node_filesystem_size_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\"}) - max by (instance, device) (node_filesystem_avail_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\"}), \"device\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+)(p?[0-9]+)?\"))",
+          "expr": "sum by (instance, device) (label_replace(max by (instance, device) (node_filesystem_size_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\"}) - max by (instance, device) (node_filesystem_avail_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\"}), \"device\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+)(p?[0-9]+)?\")) or ((max by (instance, device) (smartctl_device_capacity_bytes{job=\"smartctl\", instance=~\"$host\"}) unless on (instance, device) label_replace(node_filesystem_size_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\"}, \"device\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+)(p?[0-9]+)?\")) > bool 0) * on (instance) group_left label_replace(max by (node) (linstor_storage_pool_capacity_total_bytes{job=\"linstor-controller\", driver=\"LVM_THIN\", node=~\"$host\"}) - max by (node) (linstor_storage_pool_capacity_free_bytes{job=\"linstor-controller\", driver=\"LVM_THIN\", node=~\"$host\"}), \"instance\", \"$1\", \"node\", \"(.+)\")",
           "refId": "C",
           "instant": true,
           "range": false,
@@ -809,7 +809,7 @@
             "type": "prometheus",
             "uid": "VictoriaMetrics"
           },
-          "expr": "1 - sum by (instance, device) (label_replace(max by (instance, device) (node_filesystem_size_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\"}) - max by (instance, device) (node_filesystem_avail_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\"}), \"device\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+)(p?[0-9]+)?\")) / on (instance, device) max by (instance, device) (smartctl_device_capacity_bytes{job=\"smartctl\", instance=~\"$host\"})",
+          "expr": "1 - sum by (instance, device) (label_replace(max by (instance, device) (node_filesystem_size_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\"}) - max by (instance, device) (node_filesystem_avail_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\"}), \"device\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+)(p?[0-9]+)?\")) / on (instance, device) max by (instance, device) (smartctl_device_capacity_bytes{job=\"smartctl\", instance=~\"$host\"}) or ((max by (instance, device) (smartctl_device_capacity_bytes{job=\"smartctl\", instance=~\"$host\"}) unless on (instance, device) label_replace(node_filesystem_size_bytes{job=\"node-exporter\", instance=~\"$host\", fstype!~\"tmpfs|ramfs\"}, \"device\", \"$1\", \"device\", \"/dev/(sd[a-z]+|nvme[0-9]+n[0-9]+)(p?[0-9]+)?\")) > bool 0) * on (instance) group_left label_replace(max by (node) (linstor_storage_pool_capacity_free_bytes{job=\"linstor-controller\", driver=\"LVM_THIN\", node=~\"$host\"}) / max by (node) (linstor_storage_pool_capacity_total_bytes{job=\"linstor-controller\", driver=\"LVM_THIN\", node=~\"$host\"}), \"instance\", \"$1\", \"node\", \"(.+)\")",
           "refId": "D",
           "instant": true,
           "range": false,
