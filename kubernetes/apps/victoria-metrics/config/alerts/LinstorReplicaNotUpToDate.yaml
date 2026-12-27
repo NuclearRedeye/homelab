@@ -1,0 +1,31 @@
+# When a LINSTOR replica has been short of UpToDate for an hour while its node is up, send a warning.
+# Its volume runs on fewer good copies, so one more failure could leave it on one, or none.
+# An hour rides out a node's resync after a reboot (minutes), a backup's clone being created (about 2 minutes)
+# and a full resync of the largest volume at the 10 MiB/s floor (about 50 minutes, #144); revisit past about 30 GiB.
+# The cost: a stalled resync (#472) runs on two copies for that hour before anyone hears.
+# The hour starts once the node's node-exporter is up, so a node back from a long outage gets its hour to resync.
+# A warning, as the other copies keep the volume working.
+# Grouped by node and resource, as instance and pod name the controller, which moves on restart.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: linstor-replica-not-up-to-date
+  namespace: victoria-metrics
+spec:
+  groups:
+  - name: infrastructure
+    rules:
+    - alert: LinstorReplicaNotUpToDate
+      expr: |
+        # 1 is UpToDate and 4 Diskless (a tiebreaker or client), both healthy; -1 is any other state,
+        # e.g. SyncTarget, Outdated or unknown, and 90 a replica whose disk is detached
+        (max by (node, resource) (linstor_volume_state{job="linstor-controller"}) != 1 != 4)
+        and on (node) max by (node) (up{job="node-exporter"}) == 1
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: A LINSTOR replica isn't UpToDate.
+        description: "Volume {{ $labels.resource }}'s replica on {{ $labels.node }} hasn't been UpToDate for an hour; check whether its resync has stalled."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/LinstorReplicaNotUpToDate.md
+        dashboard_url: '{{ $externalURL }}/d/hosts?var-host={{ $labels.node }}'

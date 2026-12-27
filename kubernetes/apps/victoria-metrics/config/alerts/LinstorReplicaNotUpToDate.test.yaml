@@ -1,0 +1,104 @@
+tests:
+- interval: 5m
+  input_series:
+  # Every node's node-exporter is up throughout.
+  - series: 'up{job="node-exporter", instance="slag", node="slag"}'
+    values: '1x24'
+  - series: 'up{job="node-exporter", instance="snarl", node="snarl"}'
+    values: '1x24'
+  - series: 'up{job="node-exporter", instance="swoop", node="swoop"}'
+    values: '1x24'
+  # A stalled resync on swoop: -1 from 10m to 85m, UpToDate from 90m.
+  - series: 'linstor_volume_state{job="linstor-controller", instance="10.42.2.124:3370", node="swoop", resource="pvc-c8e27982", volume="0"}'
+    values: '1x1 -1x15 1x8'
+  # A resync after a reboot on slag, -1 at 10m only.
+  - series: 'linstor_volume_state{job="linstor-controller", instance="10.42.2.124:3370", node="slag", resource="pvc-47ef3070", volume="0"}'
+    values: '1x1 -1 1x22'
+  # A slow full resync on snarl, -1 from 10m to 65m.
+  - series: 'linstor_volume_state{job="linstor-controller", instance="10.42.2.124:3370", node="snarl", resource="pvc-296fb9b0", volume="0"}'
+    values: '1x1 -1x11 1x11'
+  # A tiebreaker on snarl, Diskless throughout.
+  - series: 'linstor_volume_state{job="linstor-controller", instance="10.42.2.124:3370", node="snarl", resource="pvc-6615c711", volume="0"}'
+    values: '4x24'
+  # A replica on slag whose disk is detached from 10m.
+  - series: 'linstor_volume_state{job="linstor-controller", instance="10.42.2.124:3370", node="slag", resource="pvc-dfdd353c", volume="0"}'
+    values: '1x1 90x22'
+  alert_rule_test:
+  # swoop and slag's detached disk short for 55 minutes.
+  - eval_time: 65m
+    groupname: infrastructure
+    alertname: LinstorReplicaNotUpToDate
+    exp_alerts: []
+  - eval_time: 70m
+    groupname: infrastructure
+    alertname: LinstorReplicaNotUpToDate
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        node: swoop
+        resource: pvc-c8e27982
+      exp_annotations:
+        summary: A LINSTOR replica isn't UpToDate.
+        description: "Volume pvc-c8e27982's replica on swoop hasn't been UpToDate for an hour; check whether its resync has stalled."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/LinstorReplicaNotUpToDate.md
+        dashboard_url: '/d/hosts?var-host=swoop'
+    - exp_labels:
+        severity: warning
+        node: slag
+        resource: pvc-dfdd353c
+      exp_annotations:
+        summary: A LINSTOR replica isn't UpToDate.
+        description: "Volume pvc-dfdd353c's replica on slag hasn't been UpToDate for an hour; check whether its resync has stalled."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/LinstorReplicaNotUpToDate.md
+        dashboard_url: '/d/hosts?var-host=slag'
+  # swoop UpToDate again from 90m; slag's disk still detached.
+  - eval_time: 90m
+    groupname: infrastructure
+    alertname: LinstorReplicaNotUpToDate
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        node: slag
+        resource: pvc-dfdd353c
+      exp_annotations:
+        summary: A LINSTOR replica isn't UpToDate.
+        description: "Volume pvc-dfdd353c's replica on slag hasn't been UpToDate for an hour; check whether its resync has stalled."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/LinstorReplicaNotUpToDate.md
+        dashboard_url: '/d/hosts?var-host=slag'
+# A node down for 2 hours, whose replica is still short an hour after it returns.
+- interval: 5m
+  input_series:
+  # swoop's node-exporter fails from 10m to 125m, and is back from 130m.
+  - series: 'up{job="node-exporter", instance="swoop", node="swoop"}'
+    values: '1x1 0x23 1x16'
+  # Its replica reads -1 from 10m to 195m, UpToDate from 200m.
+  - series: 'linstor_volume_state{job="linstor-controller", instance="10.42.2.124:3370", node="swoop", resource="pvc-c8e27982", volume="0"}'
+    values: '1x1 -1x37 1x2'
+  alert_rule_test:
+  # Short for over an hour while down, so nothing on its return.
+  - eval_time: 135m
+    groupname: infrastructure
+    alertname: LinstorReplicaNotUpToDate
+    exp_alerts: []
+  # 55 minutes after it returns.
+  - eval_time: 185m
+    groupname: infrastructure
+    alertname: LinstorReplicaNotUpToDate
+    exp_alerts: []
+  - eval_time: 190m
+    groupname: infrastructure
+    alertname: LinstorReplicaNotUpToDate
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        node: swoop
+        resource: pvc-c8e27982
+      exp_annotations:
+        summary: A LINSTOR replica isn't UpToDate.
+        description: "Volume pvc-c8e27982's replica on swoop hasn't been UpToDate for an hour; check whether its resync has stalled."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/LinstorReplicaNotUpToDate.md
+        dashboard_url: '/d/hosts?var-host=swoop'
+  - eval_time: 200m
+    groupname: infrastructure
+    alertname: LinstorReplicaNotUpToDate
+    exp_alerts: []
