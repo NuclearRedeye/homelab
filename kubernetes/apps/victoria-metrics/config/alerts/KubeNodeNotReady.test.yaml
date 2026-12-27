@@ -1,0 +1,135 @@
+tests:
+- interval: 1m
+  input_series:
+  # Ready throughout, so never fires.
+  - series: 'kube_node_status_condition{job="kube-state-metrics", node="healthy", condition="Ready", status="true"}'
+    values: '1x45'
+  - series: 'kube_node_status_condition{job="kube-state-metrics", node="healthy", condition="Ready", status="unknown"}'
+    values: '0x45'
+  - series: 'kube_node_spec_unschedulable{job="kube-state-metrics", node="healthy"}'
+    values: '0x45'
+  # Ready is unknown from 5 minutes, as when k3s stops, so firing at 20.
+  - series: 'kube_node_status_condition{job="kube-state-metrics", node="down", condition="Ready", status="true"}'
+    values: '1x4 0x40'
+  - series: 'kube_node_status_condition{job="kube-state-metrics", node="down", condition="Ready", status="unknown"}'
+    values: '0x4 1x40'
+  - series: 'kube_node_spec_unschedulable{job="kube-state-metrics", node="down"}'
+    values: '0x45'
+  # Not ready from 5 minutes, ready again at 19, before it fires.
+  - series: 'kube_node_status_condition{job="kube-state-metrics", node="back", condition="Ready", status="true"}'
+    values: '1x4 0x13 1x30'
+  - series: 'kube_node_spec_unschedulable{job="kube-state-metrics", node="back"}'
+    values: '0x45'
+  # Not ready from 5 minutes, but cordoned, so never fires.
+  - series: 'kube_node_status_condition{job="kube-state-metrics", node="cordoned", condition="Ready", status="true"}'
+    values: '1x4 0x40'
+  - series: 'kube_node_spec_unschedulable{job="kube-state-metrics", node="cordoned"}'
+    values: '0x4 1x40'
+  # Not ready from 5 minutes with no cordon series, so still firing at 20.
+  - series: 'kube_node_status_condition{job="kube-state-metrics", node="uncounted", condition="Ready", status="true"}'
+    values: '1x4 0x40'
+  # Not ready from 5 minutes; kube-state-metrics moves at 10, so it should still fire at 20, not 25.
+  - series: 'kube_node_status_condition{job="kube-state-metrics", instance="old", node="moved", condition="Ready", status="true"}'
+    values: '1x4 0x5'
+  - series: 'kube_node_status_condition{job="kube-state-metrics", instance="new", node="moved", condition="Ready", status="true"}'
+    values: '_x10 0x35'
+  - series: 'kube_node_spec_unschedulable{job="kube-state-metrics", instance="old", node="moved"}'
+    values: '0x10'
+  - series: 'kube_node_spec_unschedulable{job="kube-state-metrics", instance="new", node="moved"}'
+    values: '_x10 0x35'
+  # kube-state-metrics died with the node at 5; nothing reports it until its replacement does at 15, so firing at 30.
+  - series: 'kube_node_status_condition{job="kube-state-metrics", instance="old", node="gap", condition="Ready", status="true"}'
+    values: '1x4'
+  - series: 'kube_node_status_condition{job="kube-state-metrics", instance="new", node="gap", condition="Ready", status="true"}'
+    values: '_x15 0x30'
+  - series: 'kube_node_spec_unschedulable{job="kube-state-metrics", instance="old", node="gap"}'
+    values: '0x4'
+  - series: 'kube_node_spec_unschedulable{job="kube-state-metrics", instance="new", node="gap"}'
+    values: '_x15 0x30'
+  alert_rule_test:
+  - eval_time: 19m
+    groupname: infrastructure
+    alertname: KubeNodeNotReady
+    exp_alerts: []
+  - eval_time: 21m
+    groupname: infrastructure
+    alertname: KubeNodeNotReady
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        node: down
+      exp_annotations:
+        summary: A node isn't ready.
+        description: "Node down has not been ready for 15 minutes; check k3s on it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeNodeNotReady.md
+    - exp_labels:
+        severity: warning
+        node: uncounted
+      exp_annotations:
+        summary: A node isn't ready.
+        description: "Node uncounted has not been ready for 15 minutes; check k3s on it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeNodeNotReady.md
+    - exp_labels:
+        severity: warning
+        node: moved
+      exp_annotations:
+        summary: A node isn't ready.
+        description: "Node moved has not been ready for 15 minutes; check k3s on it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeNodeNotReady.md
+  - eval_time: 29m
+    groupname: infrastructure
+    alertname: KubeNodeNotReady
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        node: down
+      exp_annotations:
+        summary: A node isn't ready.
+        description: "Node down has not been ready for 15 minutes; check k3s on it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeNodeNotReady.md
+    - exp_labels:
+        severity: warning
+        node: uncounted
+      exp_annotations:
+        summary: A node isn't ready.
+        description: "Node uncounted has not been ready for 15 minutes; check k3s on it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeNodeNotReady.md
+    - exp_labels:
+        severity: warning
+        node: moved
+      exp_annotations:
+        summary: A node isn't ready.
+        description: "Node moved has not been ready for 15 minutes; check k3s on it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeNodeNotReady.md
+  - eval_time: 31m
+    groupname: infrastructure
+    alertname: KubeNodeNotReady
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        node: down
+      exp_annotations:
+        summary: A node isn't ready.
+        description: "Node down has not been ready for 15 minutes; check k3s on it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeNodeNotReady.md
+    - exp_labels:
+        severity: warning
+        node: uncounted
+      exp_annotations:
+        summary: A node isn't ready.
+        description: "Node uncounted has not been ready for 15 minutes; check k3s on it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeNodeNotReady.md
+    - exp_labels:
+        severity: warning
+        node: moved
+      exp_annotations:
+        summary: A node isn't ready.
+        description: "Node moved has not been ready for 15 minutes; check k3s on it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeNodeNotReady.md
+    - exp_labels:
+        severity: warning
+        node: gap
+      exp_annotations:
+        summary: A node isn't ready.
+        description: "Node gap has not been ready for 15 minutes; check k3s on it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeNodeNotReady.md

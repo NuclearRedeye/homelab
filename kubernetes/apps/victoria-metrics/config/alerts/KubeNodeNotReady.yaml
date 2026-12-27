@@ -1,0 +1,27 @@
+# When a node that isn't cordoned stays not ready for 15 minutes, send a warning.
+# A warning, as the other nodes carry on and take over most of its pods; it can wait for the morning.
+# 15 minutes, as upstream; a reboot is back in a minute or two.
+# Cordoned nodes are skipped, as someone took them out on purpose; unless, not upstream's and, so a missing cordon series still alerts.
+# A dead host is muted by TargetDown on node-exporter, so this one means the host is up but k3s isn't.
+# max by merges the old and new series while kube-state-metrics moves.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: kube-node-not-ready
+  namespace: victoria-metrics
+spec:
+  groups:
+  - name: infrastructure
+    rules:
+    - alert: KubeNodeNotReady
+      expr: |
+        max by (node) (kube_node_status_condition{job="kube-state-metrics", condition="Ready", status="true"}) == 0
+        unless on (node)
+        max by (node) (kube_node_spec_unschedulable{job="kube-state-metrics"}) == 1
+      for: 15m
+      labels:
+        severity: warning
+      annotations:
+        summary: A node isn't ready.
+        description: "Node {{ $labels.node }} has not been ready for 15 minutes; check k3s on it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeNodeNotReady.md
