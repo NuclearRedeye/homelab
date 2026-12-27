@@ -50,9 +50,6 @@ kind: LinstorSatelliteConfiguration
 metadata:
   name: host-udev
 spec:
-  # TODO(468): apply to every node once proven on snarl
-  nodeSelector:
-    kubernetes.io/hostname: snarl
   podTemplate:
     spec:
       containers:
