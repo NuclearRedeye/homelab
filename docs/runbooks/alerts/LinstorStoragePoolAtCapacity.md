@@ -14,7 +14,7 @@ Activate the dev shell first. `nix develop`. Define the `lin` helper from the [r
 
 1. See each pool's space using `lin storage-pool list`. `FreeCapacity` of `TotalCapacity` on the `thin` pool is what the alert reads.
 
-   - **One node at 0 KiB free, the others not:** its pool isn't active, not full; usually just after that node booted. `lin resource list` shows its replicas `Unknown`. On the node, `sudo lvs -a linstor_thin` shows the pool without `a` in its attributes, and `journalctl -b | grep -i "check of pool"` may show the boot's pool check was interrupted. A reboot of that node cleared it on 2026-12-15; see #141.
+   - **One node at 0 KiB free, the others not:** its pool isn't active, not full; usually just after that node booted. `lin resource list` shows its replicas `Unknown`. On the node, `sudo lvs -a linstor_thin` shows the pool without `a` in its attributes, and `journalctl -b | grep -i "check of pool"` may show the boot's pool check was interrupted. #471 fixed the known cause (#469); if it comes back, rebooting that node clears it.
    - **One node far fuller than the others:** a replica there may hold stale data; check it as the replicated storage runbook's [Check a Volume](../replicated-storage.md#check-a-volume) describes.
 
 2. Find which volumes take the space using `lin volume list -s thin`. `Allocated` is what each volume takes from that node's pool, against its cap in `lin volume-definition list`.

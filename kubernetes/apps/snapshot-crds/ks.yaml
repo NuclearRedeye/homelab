@@ -1,4 +1,4 @@
-# CRDs only, so VolSync can start; the snapshot controller and VolumeSnapshotClass wait on #135.
+# CRDs only: VolSync won't start without them, and its clones need no snapshot controller (#135).
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
