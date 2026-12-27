@@ -4,6 +4,7 @@ resources:
 - AlertingRulesError.yaml
 - KubeContainerOOMKilled.yaml
 - KubeJobFailed.yaml
+- KubeNodeNotReady.yaml
 - KubePodCrashLooping.yaml
 - KubePodNotReady.yaml
 - LinstorStoragePoolAtCapacity.yaml

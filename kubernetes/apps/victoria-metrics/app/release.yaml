@@ -214,6 +214,14 @@ spec:
           - source_matchers: [alertname="TargetDown", job="node-exporter", node=~".+"]
             target_matchers: [alertname=~".+"]
             equal: [node]
+          # A node not ready mutes its k3s targets and its pods' alerts, but not host alerts that may be the cause (#340).
+          # Never targets node-exporter's TargetDown, which mutes KubeNodeNotReady; the pair would silence each other.
+          - source_matchers: [alertname="KubeNodeNotReady"]
+            target_matchers: [alertname="TargetDown", job=~"kubelet|apiserver"]
+            equal: [node]
+          - source_matchers: [alertname="KubeNodeNotReady"]
+            target_matchers: [pod=~".+"]
+            equal: [node]
         receivers:
           - name: blackhole
           - name: healthchecks
@@ -433,6 +441,13 @@ spec:
         general.rules:
           rules:
             TargetDown:
+              enabled: false
+        kubernetes-system-kubelet:
+          rules:
+            KubeNodeNotReady:
+              enabled: false
+            # Dropped rather than replaced: an unreachable node is also not ready, so KubeNodeNotReady covers it (#340).
+            KubeNodeUnreachable:
               enabled: false
         node.rules:
           rules:
