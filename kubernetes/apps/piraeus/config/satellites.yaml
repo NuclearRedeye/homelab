@@ -43,3 +43,44 @@ spec:
         env:
         - name: JAVA_OPTS
           value: -Djdk.tls.acknowledgeCloseNotify=true -Xmx256m
+---
+# NixOS's lvm.conf is a store symlink, so the operator misses host LVM and turns udev off (#468).
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  name: host-udev
+spec:
+  # TODO(468): apply to every node once proven on snarl
+  nodeSelector:
+    kubernetes.io/hostname: snarl
+  podTemplate:
+    spec:
+      containers:
+      - name: linstor-satellite
+        volumeMounts:
+        - name: lvm-config
+          mountPath: /etc/lvm/lvm.conf
+          subPath: lvm.conf
+          readOnly: true
+      volumes:
+      - name: lvm-config
+        configMap:
+          name: satellite-lvm-config
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: satellite-lvm-config
+  namespace: piraeus-datastore
+data:
+  lvm.conf: |
+    # Wait for the host's udev and let its rules own /dev links; the rest matches the operator's.
+    activation {
+      udev_sync = 1
+      udev_rules = 1
+      monitoring = 0
+    }
+    devices {
+      global_filter = [ "r|^/dev/drbd|" ]
+      obtain_device_list_from_udev = 1
+    }
