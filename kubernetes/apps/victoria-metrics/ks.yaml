@@ -38,7 +38,7 @@ spec:
       # so each is pinned here rather than tracking upstream master.
       # Must match the chart's appVersion: VM's rules and dashboards follow its metrics.
       # Not bumped by Renovate, as tags land before the chart; validate.sh says when to change it.
-      VM_REF: v1.158.0
+      VM_REF: v1.159.0
       # Must match the bundled operator's appVersion.
       VM_OPERATOR_REF: v0.76.0
       # Must match the chart's global.versions.logs.
