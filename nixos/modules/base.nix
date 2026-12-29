@@ -58,8 +58,7 @@
     # is inert and logs a warning on every run.
     upgrade = false;
 
-    # Off unless a host opts in through k3s-reboots.nix; only slag does so far.
-    # TODO(#19): Swoop and snarl opt in once slag has proven it.
+    # Off unless a host opts in; the k3s nodes do through k3s-reboots.nix.
     # FIXME(#494): Grimlock is headless with no remote console, so its
     # kernel patches need a manual reboot to be applied.
     allowReboot = lib.mkDefault false;
