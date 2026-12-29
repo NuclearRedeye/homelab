@@ -58,8 +58,10 @@
     # is inert and logs a warning on every run.
     upgrade = false;
 
-    # FIXME(#19): Unattended reboots are disabled as the hosts are headless,
-    # so kernel patches need a manual reboot to be applied.
-    allowReboot = false;
+    # Off unless a host opts in through k3s-reboots.nix; only slag does so far.
+    # TODO(#19): Swoop and snarl opt in once slag has proven it.
+    # FIXME(#494): Grimlock is headless with no remote console, so its
+    # kernel patches need a manual reboot to be applied.
+    allowReboot = lib.mkDefault false;
   };
 }
