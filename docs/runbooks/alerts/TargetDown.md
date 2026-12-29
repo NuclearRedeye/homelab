@@ -37,7 +37,7 @@ Activate the dev shell first. `nix develop`. Take `<job>` and `<instance>` from 
    journalctl -u prometheus-node-exporter --since -30min
    ```
 
-   A failed or restarting unit names the cause in its log. If no answer over ssh either, the host is down: check its power and network.
+   A failed or restarting unit names the cause in its log. If no answer over ssh either, the host is down: check its power and network. If a k3s node went down after its nightly upgrade, use the [k3s node rollback](../k3s-node-rollback.md) runbook.
 
 4. For a pod, check it using...
 
