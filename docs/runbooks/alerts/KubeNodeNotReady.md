@@ -50,7 +50,7 @@ Activate the dev shell first. `nix develop`. Take `<node>` from the alert's `nod
 
    - **k3s failed:** restart it using `sudo systemctl restart k3s` on the node; if it fails again, read its log.
    - **Disk full:** free space. Garbage collection deletes old NixOS generations, so you can't roll back past them. E.g. `sudo nix-collect-garbage --delete-older-than 7d` and `sudo k3s crictl rmi --prune`.
-   - **Bad upgrade or change:** roll back using `sudo nixos-rebuild switch --rollback`, then revert its commit.
+   - **Bad upgrade or change:** roll back using the [k3s node rollback](../k3s-node-rollback.md) runbook.
    - **Network:** fix the link or the switch port, then check the node can reach the other servers on `:6443`.
 
 2. If it can't be fixed soon and its stuck pods are needed, shut the host down and follow [After Losing a Node](../replicated-storage.md#after-losing-a-node) to move them. Only for a node that's really off: one still running could write to the same volumes.
