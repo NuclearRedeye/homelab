@@ -43,8 +43,8 @@ Where a host has hosts ahead of it in its rollout, the upgrade system shall upgr
 - Status: proposed
 
 ## UPG-009 Halt on failure
-While a host's last upgrade has failed, and the host isn't paused and follows `main`, the upgrade system shall not upgrade the other hosts in its rollout.
-- Verify: make one host's upgrade fail while it stays up; no other host in its rollout upgrades, and each says why. Pause the failed host, or set it to follow a branch; the others carry on. Undo that and merge a fix; the failed host takes it, then the others carry on.
+While a host's last upgrade hasn't succeeded, and the host isn't paused and follows `main`, the upgrade system shall not upgrade the other hosts in its rollout.
+- Verify: make one host's upgrade fail while it stays up; no other host in its rollout upgrades, and each says why. Pause the failed host, or set it to follow a branch; the others carry on. Undo that and merge a fix; the failed host takes it, then the others carry on. Leave a host's upgrade waiting for its reboot; no other host in its rollout upgrades until it has booted.
 - Status: proposed
 
 ## UPG-010 Reboot only when needed
