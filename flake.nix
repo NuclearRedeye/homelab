@@ -22,6 +22,9 @@
     let
       # Systems the dev shell is offered on.
       forEachSystem = nixpkgs.lib.genAttrs [ "aarch64-darwin" "x86_64-linux" ];
+
+      # Lets each host report the commit it runs; dirtyRev marks a deploy from an uncommitted tree.
+      revision = { system.configurationRevision = self.rev or self.dirtyRev or null; };
     in
     {
       nixosConfigurations.grimlock = nixpkgs.lib.nixosSystem {
@@ -29,6 +32,7 @@
         modules = [
           disko.nixosModules.disko
           sops-nix.nixosModules.sops
+          revision
           ./nixos/hosts/grimlock
         ];
       };
@@ -38,6 +42,7 @@
         modules = [
           disko.nixosModules.disko
           sops-nix.nixosModules.sops
+          revision
           ./nixos/hosts/snarl
         ];
       };
@@ -47,6 +52,7 @@
         modules = [
           disko.nixosModules.disko
           sops-nix.nixosModules.sops
+          revision
           ./nixos/hosts/swoop
         ];
       };
@@ -56,6 +62,7 @@
         modules = [
           disko.nixosModules.disko
           sops-nix.nixosModules.sops
+          revision
           ./nixos/hosts/slag
         ];
       };
