@@ -17,7 +17,10 @@ let
   record = pkgs.writeShellApplication {
     name = "upgrade-record";
     runtimeInputs = [ config.systemd.package pkgs.coreutils pkgs.gnugrep ];
-    runtimeEnv.UPGRADE_DIR = upgradeDir;
+    runtimeEnv = {
+      UPGRADE_DIR = upgradeDir;
+      CHECK_BROKEN_FILE = config.homelab.upgrades.checkBrokenFile;
+    };
     text = builtins.readFile ./upgrade-record.sh;
   };
 
