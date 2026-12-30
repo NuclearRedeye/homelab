@@ -1,5 +1,8 @@
 { config, lib, pkgs, ... }:
 {
+  # Every k3s node upgrades in one pool, as each needs the others for its volumes and etcd
+  homelab.upgrades.pool = "k3s";
+
   services.k3s = {
     enable = true;
     role = "server";

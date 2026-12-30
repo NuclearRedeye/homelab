@@ -1,12 +1,3 @@
-{ config, lib, pkgs, ... }:
-let
-  gate = pkgs.writeShellApplication {
-    name = "k3s-reboots-gate";
-    runtimeInputs = [ config.services.k3s.package pkgs.drbd pkgs.jq ];
-    runtimeEnv.NODE_NAME = config.networking.hostName;
-    text = builtins.readFile ./k3s-reboots.sh;
-  };
-in
 {
   # Reboots only when the kernel, initrd or modules changed; otherwise it switches live
   system.autoUpgrade = {
@@ -20,8 +11,4 @@ in
       upper = "06:30";
     };
   };
-
-  # Skips the run, rather than failing it, while the cluster can't spare this node.
-  # Fails closed: if the API or drbdsetup can't answer, the unit fails and the node doesn't upgrade.
-  systemd.services.nixos-upgrade.serviceConfig.ExecCondition = lib.getExe gate;
 }
