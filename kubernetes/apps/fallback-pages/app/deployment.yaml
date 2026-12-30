@@ -31,7 +31,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: nginx
-        image: ghcr.io/nuclearredeye/fallback-pages:main@sha256:f0ada968ff99f27d6e77f946f855f29bbe17a546bb980b6f3ecd996e7019ddb9
+        image: ghcr.io/nuclearredeye/fallback-pages:main@sha256:bc14b831f678667a48d674cce05deea05c06e47df7543c9615426f364e767289
         ports:
         - name: http
           containerPort: 8080
