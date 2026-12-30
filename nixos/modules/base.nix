@@ -94,6 +94,8 @@ in
     flake = "github:NuclearRedeye/homelab/\${TARGET:-main}#${config.networking.hostName}";
     operation = "switch";
     randomizedDelaySec = "15min";
+    # A host that missed its window waits for the next, rather than upgrading at boot (#504)
+    persistent = false;
 
     # Drops --upgrade, which only means anything for channels. On a flake it
     # is inert and logs a warning on every run.
@@ -118,7 +120,7 @@ in
   };
 
   # Ordered after everything else in the boot, so any unit that failed to start has failed by then,
-  # and before a catch-up upgrade run, which would otherwise record over the waiting one
+  # and before an upgrade run at boot, which would otherwise record over the waiting one
   systemd.services.upgrade-record = {
     description = "Complete the record of an upgrade that waited for this boot";
     wantedBy = [ "multi-user.target" ];
