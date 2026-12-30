@@ -1,0 +1,61 @@
+# Keeps this host's record of its last upgrade in $UPGRADE_DIR/last; see docs/adr/0008-host-upgrade-state-in-local-files.md
+# "upgrade" runs as nixos-upgrade's ExecStopPost; "boot" runs once the boot has settled.
+
+last=$UPGRADE_DIR/last
+
+record() {
+  # Written whole, then moved, so a reader never sees half a record
+  printf 'RESULT=%s\nRECORDED=%s\n' "$1" "$(date -u +%FT%TZ)" > "$last.tmp"
+  mv "$last.tmp" "$last"
+  echo "Recorded $1"
+}
+
+case "${1:-}" in
+  upgrade)
+    case "${SERVICE_RESULT:-}" in
+      "")
+        echo "SERVICE_RESULT is unset; this runs as nixos-upgrade's ExecStopPost" >&2
+        exit 2
+        ;;
+      exec-condition)
+        echo "Upgrade skipped; keeping the last record"
+        exit 0
+        ;;
+      success) ;;
+      *)
+        record failed
+        exit
+        ;;
+    esac
+
+    # A reboot, or a run outside the reboot window, leaves the new generation for the next boot
+    if [ "$(readlink -f /run/current-system)" = "$(readlink -f /nix/var/nix/profiles/system)" ]; then
+      record success
+    else
+      record pending
+    fi
+    ;;
+  boot)
+    # A plain reboot isn't an upgrade, so only a boot that applies a waiting one changes the record
+    if ! grep -qx 'RESULT=pending' "$last" 2>/dev/null; then
+      echo "No upgrade waiting for this boot; keeping the last record"
+      exit 0
+    fi
+    if [ "$(readlink -f /run/current-system)" != "$(readlink -f /nix/var/nix/profiles/system)" ]; then
+      echo "Booted a different generation from the one waiting; keeping it pending"
+      exit 0
+    fi
+
+    failed=$(systemctl list-units --failed --plain --no-legend | cut -d ' ' -f 1 | paste -sd ' ' -)
+    if [ -n "$failed" ]; then
+      echo "Units failed during boot: $failed"
+      record failed
+    else
+      record success
+    fi
+    ;;
+  *)
+    echo "Usage: upgrade-record upgrade|boot" >&2
+    exit 2
+    ;;
+esac

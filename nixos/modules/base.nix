@@ -1,6 +1,6 @@
 { config, lib, pkgs, ... }:
 let
-  # A person's overrides for this host's upgrades; see docs/adr/0008-host-upgrade-state-in-local-files.md
+  # A person's overrides for this host's upgrades, and its record of the last one; see docs/adr/0008-host-upgrade-state-in-local-files.md
   upgradeDir = "/var/lib/homelab/upgrade";
 
   # systemd ignores a malformed line, so a typo would quietly follow main instead
@@ -11,6 +11,13 @@ let
     echo "$file must hold one line, TARGET=<branch or full SHA>" >&2
     exit 1
   '';
+
+  record = pkgs.writeShellApplication {
+    name = "upgrade-record";
+    runtimeInputs = [ config.systemd.package pkgs.coreutils pkgs.gnugrep ];
+    runtimeEnv.UPGRADE_DIR = upgradeDir;
+    text = builtins.readFile ./upgrade-record.sh;
+  };
 in
 {
   time.timeZone = "Europe/London";
@@ -86,6 +93,18 @@ in
     serviceConfig = {
       EnvironmentFile = "-${upgradeDir}/target";
       ExecStartPre = checkTarget;
+      ExecStopPost = "${lib.getExe record} upgrade";
+    };
+  };
+
+  # Ordered after everything else in the boot, so any unit that failed to start has failed by then
+  systemd.services.upgrade-record = {
+    description = "Complete the record of an upgrade that waited for this boot";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${lib.getExe record} boot";
     };
   };
 
