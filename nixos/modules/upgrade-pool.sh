@@ -1,19 +1,38 @@
-# Exits 1, so systemd skips the upgrade, unless this host's pool can spare it for a reboot.
+# Exits 1, so systemd skips the upgrade, unless this host's pool can spare it for a reboot and no other member's upgrade is unfinished.
 # Any error exits 255 instead, which fails the unit, so a broken check isn't silent.
 # errtrace carries the trap into the pool's function, which would otherwise exit with the error's own status.
 set -o errtrace
 trap 'exit 255' ERR
 
 check_k3s() {
+  nodes=$(k3s kubectl get nodes -o json)
+
   # A cordon anywhere, this node included, means someone is working on the cluster
-  unready=$(k3s kubectl get nodes -o json | jq -r --arg self "$NODE_NAME" '
+  unready=$(jq -r --arg self "$NODE_NAME" '
     [ .items[]
       | select((.spec.unschedulable // false)
           or (.metadata.name != $self and (any(.status.conditions[]?; .type == "Ready" and .status == "True") | not)))
       | .metadata.name ]
-    | join(", ")')
+    | join(", ")' <<<"$nodes")
   if [ -n "$unready" ]; then
     echo "Skipping upgrade: not ready or cordoned: $unready"
+    exit 1
+  fi
+
+  # Halts on another node's failed or pending upgrade (UPG-009), from the status each node copies to its Node object.
+  # Not this node's own, so it can retry; nor a node that's paused or off main, as it's out of the rollout.
+  halted=$(jq -r --arg self "$NODE_NAME" '
+    [ .items[]
+      | .metadata.name as $name
+      | (.metadata.annotations // {}) as $a
+      | select($name != $self
+          and ($a["homelab/upgrade-result"] // "success") != "success"
+          and $a["homelab/upgrade-paused"] == null
+          and ($a["homelab/upgrade-target"] // "main") == "main")
+      | "\($name) is \($a["homelab/upgrade-result"])" ]
+    | join(", ")' <<<"$nodes")
+  if [ -n "$halted" ]; then
+    echo "Skipping upgrade: last upgrade hasn't succeeded on $halted"
     exit 1
   fi
 
