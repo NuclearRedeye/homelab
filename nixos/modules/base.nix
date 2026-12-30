@@ -2,12 +2,14 @@
 let
   # A person's overrides for this host's upgrades, and its record of the last one; see docs/adr/0008-host-upgrade-state-in-local-files.md
   upgradeDir = "/var/lib/homelab/upgrade";
+  # A branch or full SHA; shared by the check and the status, so the two can't disagree
+  targetPattern = "[A-Za-z0-9._/-]+";
 
   # systemd ignores a malformed line, so a typo would quietly follow main instead
   checkTarget = pkgs.writeShellScript "check-upgrade-target" ''
     file=${upgradeDir}/target
     [ -e "$file" ] || exit 0
-    if [[ "$(< "$file")" =~ ^TARGET=[A-Za-z0-9._/-]+$ ]]; then exit 0; fi
+    if [[ "$(< "$file")" =~ ^TARGET=${targetPattern}$ ]]; then exit 0; fi
     echo "$file must hold one line, TARGET=<branch or full SHA>" >&2
     exit 1
   '';
@@ -18,8 +20,23 @@ let
     runtimeEnv.UPGRADE_DIR = upgradeDir;
     text = builtins.readFile ./upgrade-record.sh;
   };
+
+  k3s = config.services.k3s.enable;
+  status = pkgs.writeShellApplication {
+    name = "upgrade-status";
+    runtimeInputs = [ pkgs.coreutils pkgs.gnused pkgs.jq ] ++ lib.optional k3s config.services.k3s.package;
+    runtimeEnv = {
+      UPGRADE_DIR = upgradeDir;
+      TEXTFILE_DIR = config.homelab.telemetry.textfileDir;
+      TARGET_PATTERN = targetPattern;
+    } // lib.optionalAttrs k3s { NODE_NAME = config.networking.hostName; };
+    text = builtins.readFile ./upgrade-status.sh;
+  };
 in
 {
+  # For the textfile collector the upgrade status is published to
+  imports = [ ./node-exporter.nix ];
+
   time.timeZone = "Europe/London";
 
   services.fstrim.enable = true;
@@ -107,6 +124,31 @@ in
     serviceConfig = {
       Type = "oneshot";
       ExecStart = "${lib.getExe record} boot";
+    };
+  };
+
+  # Publishes as soon as an override or the record changes
+  systemd.paths.upgrade-status = {
+    wantedBy = [ "paths.target" ];
+    pathConfig.PathChanged = upgradeDir;
+  };
+  # Catches what the folder can't show, such as a deploy by hand, and retries a Node API that was down
+  systemd.timers.upgrade-status = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "1min";
+      OnUnitInactiveSec = "15min";
+    };
+  };
+  systemd.services.upgrade-status = {
+    description = "Publish this host's upgrade status";
+    # At boot, waits for the record and the Node API, so it can't fail and be counted as a failed upgrade
+    after = [ "upgrade-record.service" ] ++ lib.optional k3s "k3s.service";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = lib.getExe status;
+      # The copy to the Node retries for up to five minutes
+      TimeoutStartSec = "6min";
     };
   };
 
