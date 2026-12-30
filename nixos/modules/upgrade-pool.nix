@@ -3,10 +3,11 @@ let
   pool = config.homelab.upgrades.pool;
   check = pkgs.writeShellApplication {
     name = "upgrade-pool-check";
-    runtimeInputs = [ pkgs.jq ] ++ lib.optionals (pool == "k3s") [ config.services.k3s.package pkgs.drbd ];
+    runtimeInputs = [ pkgs.coreutils pkgs.jq ] ++ lib.optionals (pool == "k3s") [ config.services.k3s.package pkgs.drbd ];
     runtimeEnv = {
       POOL = if pool == null then "" else pool;
       NODE_NAME = config.networking.hostName;
+      CHECK_BROKEN_FILE = config.homelab.upgrades.checkBrokenFile;
     };
     text = builtins.readFile ./upgrade-pool.sh;
   };
@@ -16,6 +17,13 @@ in
     type = lib.types.nullOr (lib.types.enum [ "k3s" ]);
     default = null;
     description = "The pool this host upgrades in, whose checks must pass before it upgrades (see docs/requirements/upgrades.md).";
+  };
+
+  options.homelab.upgrades.checkBrokenFile = lib.mkOption {
+    type = lib.types.str;
+    default = "/run/upgrade-pool-check-broken";
+    readOnly = true;
+    description = "Left by the pool check when it breaks, so the upgrade record can tell that from a failed upgrade.";
   };
 
   # Skips the run, rather than failing it, while the pool can't spare this host.

@@ -26,6 +26,11 @@ case "${1:-}" in
         ;;
       success) ;;
       *)
+        # The unit still fails, so it's seen, but no upgrade was tried, so the pool needn't halt
+        if [ -e "$CHECK_BROKEN_FILE" ]; then
+          echo "Pool check broke; keeping the last record"
+          exit 0
+        fi
         record failed
         exit
         ;;
