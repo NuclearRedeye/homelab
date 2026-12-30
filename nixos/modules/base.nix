@@ -1,4 +1,17 @@
 { config, lib, pkgs, ... }:
+let
+  # A person's overrides for this host's upgrades; see docs/adr/0008-host-upgrade-state-in-local-files.md
+  upgradeDir = "/var/lib/homelab/upgrade";
+
+  # systemd ignores a malformed line, so a typo would quietly follow main instead
+  checkTarget = pkgs.writeShellScript "check-upgrade-target" ''
+    file=${upgradeDir}/target
+    [ -e "$file" ] || exit 0
+    if [[ "$(< "$file")" =~ ^TARGET=[A-Za-z0-9._/-]+$ ]]; then exit 0; fi
+    echo "$file must hold one line, TARGET=<branch or full SHA>" >&2
+    exit 1
+  '';
+in
 {
   time.timeZone = "Europe/London";
 
@@ -50,7 +63,8 @@
   # its own dates, so cluster nodes never upgrade at once.
   system.autoUpgrade = {
     enable = true;
-    flake = "github:NuclearRedeye/homelab#${config.networking.hostName}";
+    # HACK: Relies on nixpkgs passing the flake unquoted in the upgrade script, so bash expands TARGET
+    flake = "github:NuclearRedeye/homelab/\${TARGET:-main}#${config.networking.hostName}";
     operation = "switch";
     randomizedDelaySec = "15min";
 
@@ -63,4 +77,20 @@
     # kernel patches need a manual reboot to be applied.
     allowReboot = lib.mkDefault false;
   };
+
+  systemd.tmpfiles.rules = [ "d ${upgradeDir} 0755 root root -" ];
+
+  # "paused" holds the reason; "target" sets TARGET to a branch or full SHA to follow instead of main
+  systemd.services.nixos-upgrade = {
+    unitConfig.ConditionPathExists = "!${upgradeDir}/paused";
+    serviceConfig = {
+      EnvironmentFile = "-${upgradeDir}/target";
+      ExecStartPre = checkTarget;
+    };
+  };
+
+  assertions = [{
+    assertion = lib.hasInfix " --flake ${config.system.autoUpgrade.flake}" config.systemd.services.nixos-upgrade.script;
+    message = "nixos-upgrade no longer passes the flake unquoted, so the HACK on system.autoUpgrade.flake won't expand TARGET";
+  }];
 }
