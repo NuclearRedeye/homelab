@@ -34,8 +34,8 @@ let
   };
 in
 {
-  # For the textfile collector the upgrade status is published to
-  imports = [ ./node-exporter.nix ];
+  # node-exporter serves the upgrade status; upgrade-pool checks the host's pool before each upgrade
+  imports = [ ./node-exporter.nix ./upgrade-pool.nix ];
 
   time.timeZone = "Europe/London";
 
