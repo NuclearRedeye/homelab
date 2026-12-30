@@ -28,6 +28,18 @@ One-line explainers for the terms used across this repo.
 - **Helm chart**: a packaged, versioned set of Kubernetes manifests for one app.
 - **Renovate**: opens PRs when a dependency in this repo has a new version.
 
+## Upgrades
+
+- **Update**: a version bump merged to `main`, usually by Renovate.
+- **Upgrade**: a host moving to a new revision of `main`, rebooting if the change needs it.
+- **Revision**: a commit on `main`.
+- **Window**: when a host may start an upgrade, such as 04:00–05:00 UTC on Mondays and Thursdays.
+- **Pool**: hosts that mustn't be down at the same time, such as the k3s nodes.
+- **Rollout**: the order hosts take a revision in; hosts can share a place, it can cross pools, and a failure halts it.
+- **Drift**: a host running anything other than the revision its rollout gives it.
+- **Pause**: a hold set by hand on one host's upgrades, or on every host's.
+- **Successful upgrade**: the switch completed, the host rebooted if needed and came back, and its pool is healthy.
+
 ## Traffic
 
 - **MetalLB**: gives `LoadBalancer` Services a LAN IP, announced over ARP (L2 mode).
