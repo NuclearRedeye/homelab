@@ -10,6 +10,8 @@ record() {
   echo "Recorded $1"
 }
 
+newest_is_live() { [ "$(readlink -f /run/current-system)" = "$(readlink -f /nix/var/nix/profiles/system)" ]; }
+
 case "${1:-}" in
   upgrade)
     case "${SERVICE_RESULT:-}" in
@@ -29,7 +31,7 @@ case "${1:-}" in
     esac
 
     # A reboot, or a run outside the reboot window, leaves the new generation for the next boot
-    if [ "$(readlink -f /run/current-system)" = "$(readlink -f /nix/var/nix/profiles/system)" ]; then
+    if newest_is_live; then
       record success
     else
       record pending
@@ -41,9 +43,11 @@ case "${1:-}" in
       echo "No upgrade waiting for this boot; keeping the last record"
       exit 0
     fi
-    if [ "$(readlink -f /run/current-system)" != "$(readlink -f /nix/var/nix/profiles/system)" ]; then
-      echo "Booted a different generation from the one waiting; keeping it pending"
-      exit 0
+    # Usually a person picking an older generation because the waiting one broke
+    if ! newest_is_live; then
+      echo "Booted a different generation from the one waiting"
+      record failed
+      exit
     fi
 
     failed=$(systemctl list-units --failed --plain --no-legend | cut -d ' ' -f 1 | paste -sd ' ' -)

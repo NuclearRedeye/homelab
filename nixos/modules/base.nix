@@ -97,11 +97,13 @@ in
     };
   };
 
-  # Ordered after everything else in the boot, so any unit that failed to start has failed by then
+  # Ordered after everything else in the boot, so any unit that failed to start has failed by then,
+  # and before a catch-up upgrade run, which would otherwise record over the waiting one
   systemd.services.upgrade-record = {
     description = "Complete the record of an upgrade that waited for this boot";
     wantedBy = [ "multi-user.target" ];
     after = [ "multi-user.target" ];
+    before = [ "nixos-upgrade.service" ];
     serviceConfig = {
       Type = "oneshot";
       ExecStart = "${lib.getExe record} boot";
