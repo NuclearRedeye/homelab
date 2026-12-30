@@ -4,7 +4,7 @@ status: accepted
 
 # Hosts keep their upgrade overrides and record in local files
 
-Each host upgrades itself nightly from `main`; a person sometimes needs to pause one or set its target to another branch or revision, and other systems need to see its upgrade status. We chose to keep those overrides, and the host's own record of its last upgrade, as files under `/var/lib/upgrade-state/` on each host, read by systemd itself, with everything else worked out live on the host and copied one way to telemetry and, on the k3s nodes, their Node objects. Overrides have to sit beside the system generations rather than in them, or acting on one replaces the config that holds it; a local file also works the same on every host, and still works when `main` is bad or GitHub is down.
+Each host upgrades itself nightly from `main`; a person sometimes needs to pause one or set its target to another branch or revision, and other systems need to see its upgrade status. We chose to keep those overrides, and the host's own record of its last upgrade, as files under `/var/lib/homelab/upgrade/` on each host, read by systemd itself, with everything else worked out live on the host and copied one way to telemetry and, on the k3s nodes, their Node objects. Overrides have to sit beside the system generations rather than in them, or acting on one replaces the config that holds it; a local file also works the same on every host, and still works when `main` is bad or GitHub is down.
 
 ## Considered Options
 
