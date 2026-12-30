@@ -3,8 +3,8 @@
 How hosts defined in this repo stay on `main`: how often their inputs are updated, and how each host upgrades, reboots and recovers. Services and devices are out of scope. Terms such as window, pool and rollout are in the [glossary](../glossary.md#upgrades).
 
 ## UPG-001 Follow main
-The upgrade system shall upgrade hosts only to revisions of `main`.
-- Verify: push a change to a branch; no host runs it unless deployed by hand.
+The upgrade system shall upgrade a host only to revisions of `main`, unless a person has set that host, on the host itself, to follow another branch or revision.
+- Verify: push a change to a branch; no host runs it unless deployed by hand or set to follow that branch. Set one host to follow the branch; at its next window it upgrades to it, and no other host does.
 - Status: proposed
 
 ## UPG-002 Inputs kept current
