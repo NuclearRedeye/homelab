@@ -4,9 +4,10 @@
 last=$UPGRADE_DIR/last
 
 record() {
-  # Written whole, then moved, so a reader never sees half a record
-  printf 'RESULT=%s\nRECORDED=%s\n' "$1" "$(date -u +%FT%TZ)" > "$last.tmp"
-  mv "$last.tmp" "$last"
+  # Written whole, then moved, so a reader never sees half a record.
+  # Beside the folder, not in it, so the status path unit sees one change rather than two.
+  printf 'RESULT=%s\nRECORDED=%s\n' "$1" "$(date -u +%FT%TZ)" > "$UPGRADE_DIR.last.tmp"
+  mv "$UPGRADE_DIR.last.tmp" "$last"
   echo "Recorded $1"
 }
 
