@@ -1,5 +1,6 @@
 # Records the revision this node runs, and whether it came up cleanly, on its Node object for the other nodes to read.
 # "upgrade" runs as nixos-upgrade's ExecStopPost; "boot" runs once the boot has settled.
+# "check" runs as nixos-upgrade's ExecCondition: exit 1 skips the run, and any error exits 255 to fail it.
 
 record() {
   local result=$1 revision recorded
@@ -55,8 +56,32 @@ case "${1:-}" in
       record success
     fi
     ;;
+  check)
+    trap 'exit 255' ERR
+    nodes=$(k3s kubectl get nodes -o json --request-timeout=10s)
+
+    paused=$(jq -r --arg self "$NODE_NAME" '
+      .items[] | .metadata | select(.name == $self) | (.annotations // {})
+      | if has("homelab/upgrades-paused") then "paused: \(.["homelab/upgrades-paused"])" else empty end' <<<"$nodes")
+    if [ -n "$paused" ]; then
+      echo "Skipping upgrade: this node is $paused"
+      exit 1
+    fi
+
+    # A pause takes a node out of the rollout, so its failure no longer holds the others (UPG-009)
+    failed=$(jq -r --arg self "$NODE_NAME" '
+      [ .items[] | .metadata | select(.name != $self) | select(.annotations // {}
+        | .["homelab/upgrade-result"] == "failed" and (has("homelab/upgrades-paused") | not)) | .name ]
+      | join(", ")' <<<"$nodes")
+    if [ -n "$failed" ]; then
+      echo "Skipping upgrade: last upgrade failed on $failed"
+      exit 1
+    fi
+
+    echo "No other node's last upgrade failed"
+    ;;
   *)
-    echo "Usage: k3s-upgrade-state-record upgrade|boot" >&2
+    echo "Usage: k3s-upgrade-state upgrade|boot|check" >&2
     exit 2
     ;;
 esac

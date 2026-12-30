@@ -23,5 +23,5 @@ in
 
   # Skips the run, rather than failing it, while the cluster can't spare this node.
   # Fails closed: if the API or drbdsetup can't answer, the unit fails and the node doesn't upgrade.
-  systemd.services.nixos-upgrade.serviceConfig.ExecCondition = lib.getExe gate;
+  systemd.services.nixos-upgrade.serviceConfig.ExecCondition = [ (lib.getExe gate) ];
 }
