@@ -1,4 +1,8 @@
 { config, lib, pkgs, ... }:
+let
+  # A person's overrides for this host's upgrades; see docs/adr/0008-host-upgrade-state-in-local-files.md
+  upgradeDir = "/var/lib/homelab/upgrade";
+in
 {
   time.timeZone = "Europe/London";
 
@@ -50,7 +54,8 @@
   # its own dates, so cluster nodes never upgrade at once.
   system.autoUpgrade = {
     enable = true;
-    flake = "github:NuclearRedeye/homelab#${config.networking.hostName}";
+    # HACK: relies on nixpkgs passing the flake unquoted in the upgrade script, so bash expands TARGET
+    flake = "github:NuclearRedeye/homelab/\${TARGET:-main}#${config.networking.hostName}";
     operation = "switch";
     randomizedDelaySec = "15min";
 
@@ -62,5 +67,13 @@
     # FIXME(#494): Grimlock is headless with no remote console, so its
     # kernel patches need a manual reboot to be applied.
     allowReboot = lib.mkDefault false;
+  };
+
+  systemd.tmpfiles.rules = [ "d ${upgradeDir} 0755 root root -" ];
+
+  # "paused" holds the reason; "target" sets TARGET to a branch or full SHA to follow instead of main
+  systemd.services.nixos-upgrade = {
+    unitConfig.ConditionPathExists = "!${upgradeDir}/paused";
+    serviceConfig.EnvironmentFile = "-${upgradeDir}/target";
   };
 }
