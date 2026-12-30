@@ -18,8 +18,8 @@ The upgrade system shall have every change merged to `main` in effect on every h
 - Status: proposed
 
 ## UPG-004 Drift returns
-If a host drifts, then the upgrade system shall return it to the revision its rollout gives it at its next window, unless it's paused.
-- Verify: deploy a branch to a host by hand; the other hosts still upgrade, and its next window takes it back.
+If a host drifts, then the upgrade system shall return it to the revision its rollout gives it, or to its target's latest revision if a person has set one on it, at its next window, unless it's paused.
+- Verify: deploy a branch to a host by hand; the other hosts still upgrade, and its next window takes it back. Set the host to follow that branch instead; its next window keeps it there.
 - Status: proposed
 
 ## UPG-005 Windows
@@ -43,8 +43,8 @@ Where a host has hosts ahead of it in its rollout, the upgrade system shall upgr
 - Status: proposed
 
 ## UPG-009 Halt on failure
-While a host's last upgrade has failed and the host isn't paused, the upgrade system shall not upgrade the other hosts in its rollout.
-- Verify: make one host's upgrade fail while it stays up; no other host in its rollout upgrades, and each says why. Pause the failed host; the others carry on. Unpause it and merge a fix; the failed host takes it, then the others carry on.
+While a host's last upgrade has failed, and the host isn't paused and follows `main`, the upgrade system shall not upgrade the other hosts in its rollout.
+- Verify: make one host's upgrade fail while it stays up; no other host in its rollout upgrades, and each says why. Pause the failed host, or set it to follow a branch; the others carry on. Undo that and merge a fix; the failed host takes it, then the others carry on.
 - Status: proposed
 
 ## UPG-010 Reboot only when needed
