@@ -1,0 +1,136 @@
+tests:
+- interval: 1m
+  input_series:
+  # Just over the warning's line.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="roomy"}'
+    values: '100x10'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="roomy"}'
+    values: '16x10'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="roomy"}'
+    values: '84x10'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="roomy", access_mode="ReadWriteOnce"}'
+    values: '1x10'
+  # Under the warning's line.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="low"}'
+    values: '100x10'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="low"}'
+    values: '14x10'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="low"}'
+    values: '86x10'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="low", access_mode="ReadWriteOnce"}'
+    values: '1x10'
+  # Under the warning's line, just over the critical's.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="lower"}'
+    values: '100x10'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="lower"}'
+    values: '6x10'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="lower"}'
+    values: '94x10'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="lower", access_mode="ReadWriteOnce"}'
+    values: '1x10'
+  # Under both lines.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="full"}'
+    values: '100x10'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="full"}'
+    values: '4x10'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="full"}'
+    values: '96x10'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="full", access_mode="ReadWriteOnce"}'
+    values: '1x10'
+  # Nearly full, but read-only.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="readonly"}'
+    values: '100x10'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="readonly"}'
+    values: '1x10'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="readonly"}'
+    values: '99x10'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="readonly", access_mode="ReadOnlyMany"}'
+    values: '1x10'
+  # Nearly full, but labelled excluded_from_alerts.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="excluded"}'
+    values: '100x10'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="excluded"}'
+    values: '1x10'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="excluded"}'
+    values: '99x10'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="excluded", access_mode="ReadWriteOnce"}'
+    values: '1x10'
+  - series: 'kube_persistentvolumeclaim_labels{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="excluded", label_excluded_from_alerts="true"}'
+    values: '1x10'
+  # Exactly on the warning's line, which isn't under it.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="edge-warning"}'
+    values: '100x10'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="edge-warning"}'
+    values: '15x10'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="edge-warning"}'
+    values: '85x10'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="edge-warning", access_mode="ReadWriteOnce"}'
+    values: '1x10'
+  # Exactly on the critical's line, so a warning only.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="edge-critical"}'
+    values: '100x10'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="edge-critical"}'
+    values: '5x10'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="edge-critical"}'
+    values: '95x10'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="edge-critical", access_mode="ReadWriteOnce"}'
+    values: '1x10'
+  # Reports nothing used, as a volume with broken stats does.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="unused"}'
+    values: '100x10'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="unused"}'
+    values: '1x10'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="unused"}'
+    values: '0x10'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="unused", access_mode="ReadWriteOnce"}'
+    values: '1x10'
+  alert_rule_test:
+  # Not yet 5 minutes.
+  - eval_time: 4m
+    groupname: services
+    alertname: KubePersistentVolumeAlmostOutOfSpace
+    exp_alerts: []
+  - eval_time: 6m
+    groupname: services
+    alertname: KubePersistentVolumeAlmostOutOfSpace
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: apps
+        persistentvolumeclaim: low
+      exp_annotations:
+        summary: A volume is almost out of space.
+        description: "Volume apps/low has 14% free; free space or grow the claim."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePersistentVolumeAlmostOutOfSpace.md
+    - exp_labels:
+        severity: warning
+        namespace: apps
+        persistentvolumeclaim: lower
+      exp_annotations:
+        summary: A volume is almost out of space.
+        description: "Volume apps/lower has 6% free; free space or grow the claim."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePersistentVolumeAlmostOutOfSpace.md
+    - exp_labels:
+        severity: warning
+        namespace: apps
+        persistentvolumeclaim: edge-critical
+      exp_annotations:
+        summary: A volume is almost out of space.
+        description: "Volume apps/edge-critical has 5% free; free space or grow the claim."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePersistentVolumeAlmostOutOfSpace.md
+    - exp_labels:
+        severity: warning
+        namespace: apps
+        persistentvolumeclaim: full
+      exp_annotations:
+        summary: A volume is almost out of space.
+        description: "Volume apps/full has 4% free; free space or grow the claim."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePersistentVolumeAlmostOutOfSpace.md
+    - exp_labels:
+        severity: critical
+        namespace: apps
+        persistentvolumeclaim: full
+      exp_annotations:
+        summary: A volume is about to run out of space.
+        description: "Volume apps/full has 4% free; free space or grow the claim now."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePersistentVolumeAlmostOutOfSpace.md
