@@ -58,7 +58,16 @@ Activate the dev shell first. `nix develop`. Take `<job>` and `<instance>` from 
 
    If snmp-exporter is fine, the device isn't answering SNMP: check it's up, and that SNMP is still on after any firmware update.
 
-6. For `apiserver`, the node's k3s is down or unreachable; step 2 and `systemctl status k3s` on the node show which.
+6. For `vmhub` (the Superhub), check virgin-media-hub-exporter and then its log using...
+
+   ```sh
+   kubectl -n virgin-media-hub-exporter get pods
+   kubectl -n virgin-media-hub-exporter logs deploy/virgin-media-hub-exporter --since=30m
+   ```
+
+   No pod `Running` and ready means the exporter is the problem, not the hub: see step 4. Otherwise each `scrape failed` line gives a reason. `fetch` means the hub didn't answer: check it's up, and that the router still lets the nodes reach it. `decode`, `shape` or `value` mean its reply has changed, most likely after a firmware update.
+
+7. For `apiserver`, the node's k3s is down or unreachable; step 2 and `systemctl status k3s` on the node show which.
 
 ## Mitigation
 
@@ -69,5 +78,7 @@ Activate the dev shell first. `nix develop`. Take `<job>` and `<instance>` from 
    - **Certificate error:** reissue the host's telemetry certificate using `scripts/telemetry-cert.sh`.
    - **Pod not running:** follow the pod's own alert (`KubePodNotReady`, `KubePodCrashLooping`) if it has one; otherwise fix the cause from its events and logs.
    - **Device not answering SNMP:** turn SNMP back on, or restore its settings.
+   - **Hub not answering (`fetch`):** restart the hub if it's up but its status page doesn't load; if the page loads from the LAN, restore the router rule that lets the nodes reach it.
+   - **Hub reply changed (`decode`, `shape`, `value`):** raise an issue on NuclearRedeye/virgin-media-hub-exporter with the log line, then bump the image digest here once it's fixed.
 
 2. Check it's fixed: step 1 above should no longer list the target. The alert resolves at the next evaluation once a scrape succeeds, and a resolved notice follows.

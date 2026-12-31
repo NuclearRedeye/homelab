@@ -1,0 +1,18 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: virgin-media-hub-exporter
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./kubernetes/apps/virgin-media-hub-exporter/app
+  prune: true
+  wait: true
+  timeout: 5m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  # The same on every hub in modem mode, so not a secret like the LAN's addresses.
+  postBuild:
+    substitute:
+      HUB_IP: 192.168.100.1
