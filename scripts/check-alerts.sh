@@ -51,6 +51,13 @@ for file in "$alerts"/*.yaml; do
   rules=$(yq '.spec.groups[0].rules | length' "$file")
   [[ $(yq '[.spec.groups[0].rules[].labels.severity] | unique | length' "$file") == "$rules" ]] \
     || fail "$file" "each rule must have its own severity"
+  # A critical mutes only the warning with the same subject, so an alert with both needs one (#530).
+  # From the alert's labels, as a fixed value would let one critical mute every warning.
+  if [[ $(yq '[.spec.groups[0].rules[].labels.severity] | (contains(["critical"]) and contains(["warning"]))' "$file") == true ]]; then
+    subjects=$(yq -o=json '[.spec.groups[0].rules[].labels.subject // ""] | unique' "$file")
+    [[ $(jq 'length == 1 and (.[0] | test("\\{\\{ *\\$labels\\."))' <<<"$subjects") == true ]] \
+      || fail "$file" "its critical and warning rules must set the same subject from \$labels, not $(jq -c . <<<"$subjects")"
+  fi
 
   [[ $name =~ ^[A-Z][A-Za-z0-9]*$ ]] || fail "$file" "alert name must be UpperCamelCase"
   # Kubernetes names can't hold capitals, so NodeCPUHighUsage becomes node-cpu-high-usage.
