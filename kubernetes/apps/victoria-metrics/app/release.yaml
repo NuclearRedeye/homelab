@@ -466,6 +466,10 @@ spec:
           rules:
             KubePersistentVolumeFillingUp:
               enabled: false
+        node-exporter:
+          rules:
+            NodeFilesystemAlmostOutOfSpace:
+              enabled: false
         node.rules:
           rules:
             # Joins node-exporter to its pods, which don't exist when it runs on the hosts; nothing reads it.

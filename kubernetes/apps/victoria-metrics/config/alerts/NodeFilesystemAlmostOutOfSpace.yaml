@@ -1,0 +1,50 @@
+# Disks only: tmpfs and ramfs hold runtime state that a reboot clears.
+# /nix/store is a bind mount of /, so a full / would otherwise alert twice.
+# Grouped by instance, node and mountpoint, as device and other labels have changed over a host's life.
+# 5 minutes rides out a short burst, such as a NixOS build before garbage collection.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: node-filesystem-almost-out-of-space
+  namespace: victoria-metrics
+spec:
+  groups:
+  - name: infrastructure
+    rules:
+    # When a host filesystem has under 15% free for 5 minutes, send a warning.
+    # A full / stops services and NixOS upgrades; a full /boot stops new generations booting.
+    # A warning, as 15% leaves days to free space; the critical takes over if it gets close.
+    - alert: NodeFilesystemAlmostOutOfSpace
+      expr: |
+        min by (instance, node, mountpoint) (
+          node_filesystem_avail_bytes{job="node-exporter", fstype!~"tmpfs|ramfs", mountpoint!="/nix/store"}
+            / node_filesystem_size_bytes{job="node-exporter", fstype!~"tmpfs|ramfs", mountpoint!="/nix/store"}
+        ) < 0.15
+      for: 5m
+      labels:
+        severity: warning
+        subject: "{{ $labels.instance }}:{{ $labels.mountpoint }}"
+      annotations:
+        summary: A host filesystem is almost out of space.
+        description: "{{ $labels.mountpoint }} on {{ $labels.instance }} has {{ $value | humanizePercentage }} free; run du -xh -d 1 {{ $labels.mountpoint }} there to find what is using it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/NodeFilesystemAlmostOutOfSpace.md
+        dashboard_url: '{{ $externalURL }}/d/hosts?var-host={{ $labels.instance }}'
+    # When a host filesystem has under 10% free for 5 minutes, send a critical.
+    # 10%, not 5% as for volumes, as kubelet evicts pods at 5% free on cluster nodes; this fires first.
+    # A full / stops services and NixOS upgrades, and 10% can go in hours, so it needs me now.
+    # Alertmanager mutes the warning for the same filesystem while this fires.
+    - alert: NodeFilesystemAlmostOutOfSpace
+      expr: |
+        min by (instance, node, mountpoint) (
+          node_filesystem_avail_bytes{job="node-exporter", fstype!~"tmpfs|ramfs", mountpoint!="/nix/store"}
+            / node_filesystem_size_bytes{job="node-exporter", fstype!~"tmpfs|ramfs", mountpoint!="/nix/store"}
+        ) < 0.1
+      for: 5m
+      labels:
+        severity: critical
+        subject: "{{ $labels.instance }}:{{ $labels.mountpoint }}"
+      annotations:
+        summary: A host filesystem is about to run out of space.
+        description: "{{ $labels.mountpoint }} on {{ $labels.instance }} has {{ $value | humanizePercentage }} free; free space now, starting with du -xh -d 1 {{ $labels.mountpoint }}."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/NodeFilesystemAlmostOutOfSpace.md
+        dashboard_url: '{{ $externalURL }}/d/hosts?var-host={{ $labels.instance }}'

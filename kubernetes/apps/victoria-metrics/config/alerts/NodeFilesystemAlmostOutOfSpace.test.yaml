@@ -1,0 +1,111 @@
+tests:
+- interval: 1m
+  input_series:
+  # Just over the warning's line.
+  - series: 'node_filesystem_size_bytes{job="node-exporter", instance="slag", node="slag", mountpoint="/", fstype="ext4", device="/dev/sda2"}'
+    values: '100x10'
+  - series: 'node_filesystem_avail_bytes{job="node-exporter", instance="slag", node="slag", mountpoint="/", fstype="ext4", device="/dev/sda2"}'
+    values: '16x10'
+  # Exactly on the warning's line, which isn't under it.
+  - series: 'node_filesystem_size_bytes{job="node-exporter", instance="slag", node="slag", mountpoint="/boot", fstype="vfat", device="/dev/sda1"}'
+    values: '100x10'
+  - series: 'node_filesystem_avail_bytes{job="node-exporter", instance="slag", node="slag", mountpoint="/boot", fstype="vfat", device="/dev/sda1"}'
+    values: '15x10'
+  # Under the warning's line.
+  - series: 'node_filesystem_size_bytes{job="node-exporter", instance="snarl", node="snarl", mountpoint="/", fstype="ext4", device="/dev/sdb2"}'
+    values: '100x10'
+  - series: 'node_filesystem_avail_bytes{job="node-exporter", instance="snarl", node="snarl", mountpoint="/", fstype="ext4", device="/dev/sdb2"}'
+    values: '14x10'
+  # Exactly on the critical's line, so a warning only.
+  - series: 'node_filesystem_size_bytes{job="node-exporter", instance="snarl", node="snarl", mountpoint="/boot", fstype="vfat", device="/dev/sdb1"}'
+    values: '100x10'
+  - series: 'node_filesystem_avail_bytes{job="node-exporter", instance="snarl", node="snarl", mountpoint="/boot", fstype="vfat", device="/dev/sdb1"}'
+    values: '10x10'
+  # Under both lines.
+  - series: 'node_filesystem_size_bytes{job="node-exporter", instance="swoop", node="swoop", mountpoint="/", fstype="ext4", device="/dev/sdb2"}'
+    values: '100x10'
+  - series: 'node_filesystem_avail_bytes{job="node-exporter", instance="swoop", node="swoop", mountpoint="/", fstype="ext4", device="/dev/sdb2"}'
+    values: '4x10'
+  # The bind mount of the same disk, so it doesn't alert twice.
+  - series: 'node_filesystem_size_bytes{job="node-exporter", instance="swoop", node="swoop", mountpoint="/nix/store", fstype="ext4", device="/dev/sdb2"}'
+    values: '100x10'
+  - series: 'node_filesystem_avail_bytes{job="node-exporter", instance="swoop", node="swoop", mountpoint="/nix/store", fstype="ext4", device="/dev/sdb2"}'
+    values: '4x10'
+  # Nearly full, but in memory.
+  - series: 'node_filesystem_size_bytes{job="node-exporter", instance="swoop", node="swoop", mountpoint="/run", fstype="tmpfs", device="tmpfs"}'
+    values: '100x10'
+  - series: 'node_filesystem_avail_bytes{job="node-exporter", instance="swoop", node="swoop", mountpoint="/run", fstype="tmpfs", device="tmpfs"}'
+    values: '1x10'
+  - series: 'node_filesystem_size_bytes{job="node-exporter", instance="swoop", node="swoop", mountpoint="/run/keys", fstype="ramfs", device="ramfs"}'
+    values: '100x10'
+  - series: 'node_filesystem_avail_bytes{job="node-exporter", instance="swoop", node="swoop", mountpoint="/run/keys", fstype="ramfs", device="ramfs"}'
+    values: '1x10'
+  # Not a cluster node, so no node label.
+  - series: 'node_filesystem_size_bytes{job="node-exporter", instance="grimlock", mountpoint="/", fstype="ext4", device="/dev/sda2"}'
+    values: '100x10'
+  - series: 'node_filesystem_avail_bytes{job="node-exporter", instance="grimlock", mountpoint="/", fstype="ext4", device="/dev/sda2"}'
+    values: '12x10'
+  alert_rule_test:
+  # Not yet 5 minutes.
+  - eval_time: 4m
+    groupname: infrastructure
+    alertname: NodeFilesystemAlmostOutOfSpace
+    exp_alerts: []
+  - eval_time: 6m
+    groupname: infrastructure
+    alertname: NodeFilesystemAlmostOutOfSpace
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        instance: snarl
+        node: snarl
+        mountpoint: /
+        subject: snarl:/
+      exp_annotations:
+        summary: A host filesystem is almost out of space.
+        description: "/ on snarl has 14% free; run du -xh -d 1 / there to find what is using it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/NodeFilesystemAlmostOutOfSpace.md
+        dashboard_url: '/d/hosts?var-host=snarl'
+    - exp_labels:
+        severity: warning
+        instance: snarl
+        node: snarl
+        mountpoint: /boot
+        subject: snarl:/boot
+      exp_annotations:
+        summary: A host filesystem is almost out of space.
+        description: "/boot on snarl has 10% free; run du -xh -d 1 /boot there to find what is using it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/NodeFilesystemAlmostOutOfSpace.md
+        dashboard_url: '/d/hosts?var-host=snarl'
+    - exp_labels:
+        severity: warning
+        instance: swoop
+        node: swoop
+        mountpoint: /
+        subject: swoop:/
+      exp_annotations:
+        summary: A host filesystem is almost out of space.
+        description: "/ on swoop has 4% free; run du -xh -d 1 / there to find what is using it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/NodeFilesystemAlmostOutOfSpace.md
+        dashboard_url: '/d/hosts?var-host=swoop'
+    - exp_labels:
+        severity: critical
+        instance: swoop
+        node: swoop
+        mountpoint: /
+        subject: swoop:/
+      exp_annotations:
+        summary: A host filesystem is about to run out of space.
+        description: "/ on swoop has 4% free; free space now, starting with du -xh -d 1 /."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/NodeFilesystemAlmostOutOfSpace.md
+        dashboard_url: '/d/hosts?var-host=swoop'
+    - exp_labels:
+        severity: warning
+        instance: grimlock
+        mountpoint: /
+        subject: grimlock:/
+      exp_annotations:
+        summary: A host filesystem is almost out of space.
+        description: "/ on grimlock has 12% free; run du -xh -d 1 / there to find what is using it."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/NodeFilesystemAlmostOutOfSpace.md
+        dashboard_url: '/d/hosts?var-host=grimlock'
