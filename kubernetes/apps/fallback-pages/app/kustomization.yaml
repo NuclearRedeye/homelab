@@ -7,4 +7,5 @@ resources:
 - pod-disruption-budget.yaml
 - service.yaml
 - route.yaml
+- middleware.yaml
 - network-policy.yaml
