@@ -12,6 +12,7 @@ resources:
 - KubeWorkloadNoPods.yaml
 - LinstorReplicaNotUpToDate.yaml
 - LinstorStoragePoolAtCapacity.yaml
+- NodeFilesystemAlmostOutOfSpace.yaml
 - PushoverDeliveryFailed.yaml
 - RecordingRulesError.yaml
 - TargetDown.yaml
