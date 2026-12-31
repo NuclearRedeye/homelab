@@ -29,6 +29,7 @@ spec:
       for: 5m
       labels:
         severity: warning
+        subject: "{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }}"
       annotations:
         summary: A volume is almost out of space.
         description: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has {{ $value | humanizePercentage }} free; free space or grow the claim."
@@ -51,6 +52,7 @@ spec:
       for: 5m
       labels:
         severity: critical
+        subject: "{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }}"
       annotations:
         summary: A volume is about to run out of space.
         description: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has {{ $value | humanizePercentage }} free; free space or grow the claim now."

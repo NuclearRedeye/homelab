@@ -90,6 +90,7 @@ tests:
         severity: warning
         namespace: apps
         persistentvolumeclaim: slow
+        subject: apps/slow
       exp_annotations:
         summary: A volume is filling up.
         description: "Volume apps/slow has 19.05% free and will fill within 3 days; find what is writing."
@@ -102,6 +103,7 @@ tests:
         severity: warning
         namespace: apps
         persistentvolumeclaim: slow
+        subject: apps/slow
       exp_annotations:
         summary: A volume is filling up.
         description: "Volume apps/slow has 19% free and will fill within 3 days; find what is writing."
@@ -110,6 +112,7 @@ tests:
         severity: warning
         namespace: apps
         persistentvolumeclaim: fast
+        subject: apps/fast
       exp_annotations:
         summary: A volume is filling up.
         description: "Volume apps/fast has 18% free and will fill within 3 days; find what is writing."
@@ -118,6 +121,7 @@ tests:
         severity: critical
         namespace: apps
         persistentvolumeclaim: fast
+        subject: apps/fast
       exp_annotations:
         summary: A volume will fill within a day.
         description: "Volume apps/fast has 18% free and will fill within a day; find what is writing now."

@@ -198,10 +198,15 @@ spec:
             - matchers: [severity="warning"]
               receiver: warning
         # Rules like KubePersistentVolumeAlmostOutOfSpace raise both levels; only the critical one is sent.
-        # persistentvolumeclaim, as volume alerts drop instance and would otherwise mute their namespace's other claims.
+        # Each such alert sets subject to what it's about, so one critical mutes only its own warning (#530).
+        # subject=~".+" as Alertmanager treats a label missing on both sides as equal.
         inhibit_rules:
-          - source_matchers: [severity="critical"]
+          - source_matchers: [severity="critical", subject=~".+"]
             target_matchers: [severity="warning"]
+            equal: [alertname, subject]
+          # TODO(#332): Drop once the repo's rules replace upstream's, which don't set subject.
+          - source_matchers: [severity="critical", subject=""]
+            target_matchers: [severity="warning", subject=""]
             equal: [alertname, namespace, instance, persistentvolumeclaim]
           # An OOM kill names the cause of the crash loop it makes (#352).
           - source_matchers: [alertname="KubeContainerOOMKilled"]
