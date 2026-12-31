@@ -1,0 +1,13 @@
+# Lives here because an errors Middleware's service must be in its own namespace.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: errors
+spec:
+  errors:
+    status:
+    - "502-504"
+    query: /errors/5xx.html
+    service:
+      name: fallback-pages
+      port: 80
