@@ -102,14 +102,14 @@ jobs:
   hosts:
     needs: changes
     if: needs.changes.outputs.hosts == 'true'
-    # Matrix names default to "hosts (<host>)"; branch protection requires the bare host names.
+    # Bare host names read better than the default "hosts (<host>)" in the checks list.
     name: ${{ matrix.host }}
     runs-on: ubuntu-latest
     strategy:
       # Let every host finish, so one broken host doesn't hide the state of the others.
       fail-fast: false
       matrix:
-        # Static, so required check names don't change when the flake gains a host.
+        # Static: generating it from the flake would need Nix in the changes job.
         host: [grimlock, snarl, swoop, slag]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
