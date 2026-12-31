@@ -2,6 +2,9 @@
 .env*
 .password
 
+# Ignore scratch files
+.scratch
+
 # Archives and OS cruft
 *.tar.gz
 .DS_Store
