@@ -1,0 +1,291 @@
+tests:
+- interval: 1m
+  input_series:
+  # Under 20% free from 201m, full in over 1 day but under 3.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="slow"}'
+    values: '100000x480'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="slow"}'
+    values: '21000-5x480'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="slow"}'
+    values: '79000+5x480'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="slow", access_mode="ReadWriteOnce"}'
+    values: '1x480'
+  # Under 20% free from 334m, full in under 12 hours.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="fast"}'
+    values: '100000x480'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="fast"}'
+    values: '30000-30x480'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="fast"}'
+    values: '70000+30x480'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="fast", access_mode="ReadWriteOnce"}'
+    values: '1x480'
+  # Under 20% free, but full in just over 3 days.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="crawl"}'
+    values: '100000x480'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="crawl"}'
+    values: '15000-3x480'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="crawl"}'
+    values: '85000+3x480'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="crawl", access_mode="ReadWriteOnce"}'
+    values: '1x480'
+  # Under 20% free, but not growing.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="steady"}'
+    values: '100000x480'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="steady"}'
+    values: '15000x480'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="steady"}'
+    values: '85000x480'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="steady", access_mode="ReadWriteOnce"}'
+    values: '1x480'
+  # Filling fast, but still over 20% free.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="roomy"}'
+    values: '100000x480'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="roomy"}'
+    values: '50000-60x480'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="roomy"}'
+    values: '50000+60x480'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="roomy", access_mode="ReadWriteOnce"}'
+    values: '1x480'
+  # As fast, but read-only.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="readonly"}'
+    values: '100000x480'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="readonly"}'
+    values: '30000-30x480'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="readonly"}'
+    values: '70000+30x480'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="readonly", access_mode="ReadOnlyMany"}'
+    values: '1x480'
+  # As fast, but labelled excluded_from_alerts.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="excluded"}'
+    values: '100000x480'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="excluded"}'
+    values: '30000-30x480'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="excluded"}'
+    values: '70000+30x480'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="excluded", access_mode="ReadWriteOnce"}'
+    values: '1x480'
+  - series: 'kube_persistentvolumeclaim_labels{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="excluded", label_excluded_from_alerts="true"}'
+    values: '1x480'
+  # As fast, but reports nothing used, as a volume with broken stats does.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="unused"}'
+    values: '100000x480'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="unused"}'
+    values: '30000-30x480'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="unused"}'
+    values: '0x480'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="unused", access_mode="ReadWriteOnce"}'
+    values: '1x480'
+  alert_rule_test:
+  # slow not yet an hour under 20%.
+  - eval_time: 255m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  # fast not yet an hour under 20%.
+  - eval_time: 390m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: apps
+        persistentvolumeclaim: slow
+      exp_annotations:
+        summary: A volume is filling up.
+        description: "Volume apps/slow has 19.05% free and will fill within 3 days; find what is writing."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePersistentVolumeFillingUp.md
+  - eval_time: 400m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: apps
+        persistentvolumeclaim: slow
+      exp_annotations:
+        summary: A volume is filling up.
+        description: "Volume apps/slow has 19% free and will fill within 3 days; find what is writing."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePersistentVolumeFillingUp.md
+    - exp_labels:
+        severity: warning
+        namespace: apps
+        persistentvolumeclaim: fast
+      exp_annotations:
+        summary: A volume is filling up.
+        description: "Volume apps/fast has 18% free and will fill within 3 days; find what is writing."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePersistentVolumeFillingUp.md
+    - exp_labels:
+        severity: critical
+        namespace: apps
+        persistentvolumeclaim: fast
+      exp_annotations:
+        summary: A volume will fill within a day.
+        description: "Volume apps/fast has 18% free and will fill within a day; find what is writing now."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePersistentVolumeFillingUp.md
+# Its own test, so every evaluation after the move can check nothing fires.
+- interval: 1m
+  input_series:
+  # Filling slowly on snarl, then a short burst just after moving to slag; not a trend.
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="moved"}'
+    values: '100000x300 _x180'
+  - series: 'kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics", instance="slag", node="slag", namespace="apps", persistentvolumeclaim="moved"}'
+    values: '_x300 100000x180'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="moved"}'
+    values: '15000-1x300 _x180'
+  - series: 'kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics", instance="slag", node="slag", namespace="apps", persistentvolumeclaim="moved"}'
+    values: '_x300 14640-60x9 14100x170'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="snarl", node="snarl", namespace="apps", persistentvolumeclaim="moved"}'
+    values: '85000+1x300 _x180'
+  - series: 'kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics", instance="slag", node="slag", namespace="apps", persistentvolumeclaim="moved"}'
+    values: '_x300 85360+60x9 85900x170'
+  - series: 'kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", instance="10.42.1.32:8080", namespace="apps", persistentvolumeclaim="moved", access_mode="ReadWriteOnce"}'
+    values: '1x480'
+  alert_rule_test:
+  - eval_time: 300m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 305m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 310m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 315m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 320m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 325m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 330m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 335m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 340m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 345m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 350m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 355m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 360m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 365m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 370m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 375m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 380m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 385m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 390m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 395m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 400m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 405m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 410m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 415m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 420m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 425m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 430m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 435m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 440m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 445m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 450m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 455m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 460m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 465m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 470m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 475m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []
+  - eval_time: 480m
+    groupname: services
+    alertname: KubePersistentVolumeFillingUp
+    exp_alerts: []

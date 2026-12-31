@@ -6,6 +6,7 @@ resources:
 - KubeJobFailed.yaml
 - KubeNodeNotReady.yaml
 - KubePersistentVolumeAlmostOutOfSpace.yaml
+- KubePersistentVolumeFillingUp.yaml
 - KubePodCrashLooping.yaml
 - KubePodNotReady.yaml
 - KubeWorkloadNoPods.yaml

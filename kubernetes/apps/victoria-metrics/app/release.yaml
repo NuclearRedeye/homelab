@@ -207,6 +207,10 @@ spec:
           - source_matchers: [alertname="KubeContainerOOMKilled"]
             target_matchers: [alertname="KubePodCrashLooping"]
             equal: [namespace, pod, container]
+          # Once a volume is nearly full, how fast it filled no longer matters (#344).
+          - source_matchers: [alertname="KubePersistentVolumeAlmostOutOfSpace", severity="critical"]
+            target_matchers: [alertname="KubePersistentVolumeFillingUp"]
+            equal: [namespace, persistentvolumeclaim]
           # A host's node-exporter down mutes its other alerts, so one dead host is one alert (#339).
           - source_matchers: [alertname="TargetDown", job="node-exporter"]
             target_matchers: [alertname=~".+"]
@@ -452,6 +456,10 @@ spec:
               enabled: false
             # Dropped rather than replaced: an unreachable node is also not ready, so KubeNodeNotReady covers it (#340).
             KubeNodeUnreachable:
+              enabled: false
+        kubernetes-storage:
+          rules:
+            KubePersistentVolumeFillingUp:
               enabled: false
         node.rules:
           rules:
