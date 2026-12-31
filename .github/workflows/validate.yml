@@ -18,7 +18,73 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides which checks a PR can affect. Every other event runs everything.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      hosts: ${{ steps.decide.outputs.hosts }}
+      kubernetes: ${{ steps.decide.outputs.kubernetes }}
+      renovate-config: ${{ steps.decide.outputs.renovate-config }}
+      shellcheck: ${{ steps.decide.outputs.shellcheck }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A PR checks out its merge commit; its first parent is the base branch.
+          fetch-depth: 2
+
+      - id: decide
+        run: |
+          # Ignore lists, so a path nobody thought of runs a check rather than skipping it.
+          ignored_by_all() {
+            case $1 in
+              docs/* | *.md | LICENSE | .gitignore | .claude/* | .githooks/* | .sops.yaml) ;;
+              renovate.json | .github/workflows/renovate.yml) ;;
+              *) return 1 ;;
+            esac
+          }
+          ignored_by_hosts() {
+            ignored_by_all "$1" || [[ $1 == kubernetes/* ]]
+          }
+          # Not services/ or alert runbooks: validate.sh also checks compose files and runbooks.
+          ignored_by_kubernetes() {
+            [[ $1 != docs/runbooks/alerts/* ]] || return 1
+            ignored_by_all "$1" || [[ $1 == nixos/*.nix || $1 == secrets/* ]]
+          }
+          # An allow list is safe here: the validator reads only renovate.json, pinned by flake.lock.
+          affects_renovate_config() {
+            [[ $1 == renovate.json || $1 == flake.lock || $1 == .github/workflows/renovate.yml || $1 == .github/workflows/validate.yml ]]
+          }
+          # Allow list: shellcheck lints only these, and the dev shell pins its version.
+          affects_shellcheck() {
+            [[ $1 == scripts/* || $1 == .githooks/* || $1 == flake.nix || $1 == flake.lock || $1 == .github/workflows/validate.yml ]]
+          }
+
+          files=()
+          if [[ $GITHUB_EVENT_NAME == pull_request ]] && git rev-parse -q --verify HEAD^2 >/dev/null; then
+            mapfile -t files < <(git diff --name-only --no-renames HEAD^1 HEAD)
+          fi
+
+          hosts=false kubernetes=false renovate_config=false shellcheck=false
+          if [[ ${#files[@]} -eq 0 ]]; then
+            hosts=true kubernetes=true renovate_config=true shellcheck=true
+          fi
+          for file in "${files[@]}"; do
+            ignored_by_hosts "$file" || hosts=true
+            ignored_by_kubernetes "$file" || kubernetes=true
+            if affects_renovate_config "$file"; then renovate_config=true; fi
+            if affects_shellcheck "$file"; then shellcheck=true; fi
+          done
+
+          tee -a "$GITHUB_OUTPUT" <<EOF
+          hosts=$hosts
+          kubernetes=$kubernetes
+          renovate-config=$renovate_config
+          shellcheck=$shellcheck
+          EOF
+
   hosts:
+    needs: changes
+    if: needs.changes.outputs.hosts == 'true'
     # Matrix names default to "hosts (<host>)"; branch protection requires the bare host names.
     name: ${{ matrix.host }}
     runs-on: ubuntu-latest
@@ -36,7 +102,6 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
 
-      # Runs per host so it stays inside the required checks.
       - name: Check flake outputs
         run: nix flake check
 
@@ -48,6 +113,8 @@ jobs:
   # Checks kubernetes/ as Flux will build it, so a Renovate chart bump is
   # validated against that chart's own CRDs.
   kubernetes:
+    needs: changes
+    if: needs.changes.outputs.kubernetes == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,6 +136,8 @@ jobs:
           exit 1
 
   shellcheck:
+    needs: changes
+    if: needs.changes.outputs.shellcheck == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -81,3 +150,57 @@ jobs:
       # find rather than a glob, so a missing directory doesn't fail the job.
       - name: Lint shell scripts
         run: nix develop -c find scripts .githooks -type f \( -name '*.sh' -o -path '.githooks/*' \) -exec shellcheck -x {} +
+
+  # The validator is a 650 MiB closure, so it runs only when the config can change.
+  renovate-config:
+    needs: changes
+    if: needs.changes.outputs.renovate-config == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      # --inputs-from pins the validator to this flake's nixpkgs, so CI and
+      # a local run agree on the version. Catches unknown options and wrong
+      # types; it does not catch preset semantics, which is what the dry run
+      # in renovate.yml is for.
+      - name: Validate renovate.json
+        run: nix shell --inputs-from . nixpkgs#renovate --command renovate-config-validator
+
+      # renovate-config-validator does not reject duplicate keys, and neither
+      # does a plain JSON parse: both silently keep the last value. Renovate
+      # itself does reject them, by opening a "Fix Renovate Configuration"
+      # issue and refusing to raise any PR until it is resolved.
+      - name: Reject duplicate keys in renovate.json
+        run: |
+          python3 - <<'EOF'
+          import collections, json, sys
+
+          def no_duplicates(pairs):
+              counts = collections.Counter(key for key, _ in pairs)
+              repeated = sorted(key for key, n in counts.items() if n > 1)
+              if repeated:
+                  sys.exit(f"duplicate keys in renovate.json: {repeated}")
+              return dict(pairs)
+
+          with open("renovate.json") as handle:
+              json.load(handle, object_pairs_hook=no_duplicates)
+          print("no duplicate keys")
+          EOF
+
+  # The only required check. A skipped job reports success; a skipped gate would too, hence always().
+  gate:
+    if: always()
+    needs: [changes, hosts, kubernetes, shellcheck, renovate-config]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every job succeeded or was skipped
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e 'all(.[]; .result == "success" or .result == "skipped")' <<<"$NEEDS" >/dev/null
