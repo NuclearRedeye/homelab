@@ -18,8 +18,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  grimlock:
+  hosts:
+    # Matrix names default to "hosts (<host>)"; branch protection requires the bare host names.
+    name: ${{ matrix.host }}
     runs-on: ubuntu-latest
+    strategy:
+      # Let every host finish, so one broken host doesn't hide the state of the others.
+      fail-fast: false
+      matrix:
+        # Static, so required check names don't change when the flake gains a host.
+        host: [grimlock, snarl, swoop, slag]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -28,64 +36,14 @@ jobs:
           extra_nix_config: |
             experimental-features = nix-command flakes
 
+      # Runs per host so it stays inside the required checks.
       - name: Check flake outputs
         run: nix flake check
 
       # Proves the config evaluates and every package resolves. Does not
-      # exercise the Pi-hole image, which is just a string in compose.yaml.
-      - name: Build the grimlock closure
-        run: nix build .#nixosConfigurations.grimlock.config.system.build.toplevel
-
-  # FIXME(#23): Duplicates the grimlock job; collapse both into a matrix keyed by hostname.
-  snarl:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-        with:
-          extra_nix_config: |
-            experimental-features = nix-command flakes
-
-      - name: Check flake outputs
-        run: nix flake check
-
-      - name: Build the snarl closure
-        run: nix build .#nixosConfigurations.snarl.config.system.build.toplevel
-
-  # FIXME(#23): Duplicates the grimlock job; collapse the host jobs into a matrix keyed by hostname.
-  swoop:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-        with:
-          extra_nix_config: |
-            experimental-features = nix-command flakes
-
-      - name: Check flake outputs
-        run: nix flake check
-
-      - name: Build the swoop closure
-        run: nix build .#nixosConfigurations.swoop.config.system.build.toplevel
-
-  # FIXME(#23): Duplicates the grimlock job; collapse the host jobs into a matrix keyed by hostname.
-  slag:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-        with:
-          extra_nix_config: |
-            experimental-features = nix-command flakes
-
-      - name: Check flake outputs
-        run: nix flake check
-
-      - name: Build the slag closure
-        run: nix build .#nixosConfigurations.slag.config.system.build.toplevel
+      # exercise container images, which are just strings in compose files.
+      - name: Build the ${{ matrix.host }} closure
+        run: nix build .#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel
 
   # Checks kubernetes/ as Flux will build it, so a Renovate chart bump is
   # validated against that chart's own CRDs.
