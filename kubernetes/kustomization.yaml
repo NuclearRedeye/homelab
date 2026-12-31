@@ -16,5 +16,6 @@ resources:
 - apps/snmp-exporter/ks.yaml
 - apps/traefik/ks.yaml
 - apps/victoria-metrics/ks.yaml
+- apps/virgin-media-hub-exporter/ks.yaml
 - apps/vlagent/ks.yaml
 - apps/volsync/ks.yaml

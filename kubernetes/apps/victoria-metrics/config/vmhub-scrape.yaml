@@ -1,0 +1,36 @@
+# The cable line, read from the Superhub by virgin-media-hub-exporter. Static, with no pod
+# label, so TargetDown names the hub; a failed read returns 5xx, so up drops.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMStaticScrape
+metadata:
+  name: vmhub
+  namespace: victoria-metrics
+spec:
+  jobName: vmhub
+  targetEndpoints:
+  - targets:
+    - virgin-media-hub-exporter.virgin-media-hub-exporter.svc:10069
+    path: /hub
+    # The hub's web server is slow; the exporter waits 10s for it.
+    interval: 60s
+    scrapeTimeout: 15s
+    relabelConfigs:
+    - targetLabel: instance
+      replacement: superhub
+---
+# The exporter's own metrics, such as why reads of the hub failed.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape
+metadata:
+  name: virgin-media-hub-exporter
+  namespace: victoria-metrics
+spec:
+  namespaceSelector:
+    matchNames:
+    - virgin-media-hub-exporter
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: virgin-media-hub-exporter
+  endpoints:
+  - port: http
+    path: /metrics
