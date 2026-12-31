@@ -43,39 +43,51 @@ for file in "$alerts"/*.yaml; do
     fail "$file" "must hold one VMRule"
     continue
   fi
-  if [[ $(yq '(.spec.groups | length) == 1 and (.spec.groups[0].rules | length) == 1' "$file") != true ]]; then
-    fail "$file" "must hold one group with one rule"
+  # An alert raised at several severities, such as warning and critical, has one rule for each.
+  if [[ $(yq '(.spec.groups | length) == 1 and (.spec.groups[0].rules | length) >= 1' "$file") != true ]]; then
+    fail "$file" "must hold one group with at least one rule"
     continue
   fi
-  rule=$(yq -o=json '.spec.groups[0].rules[0]' "$file")
+  rules=$(yq '.spec.groups[0].rules | length' "$file")
+  [[ $(yq '[.spec.groups[0].rules[].labels.severity] | unique | length' "$file") == "$rules" ]] \
+    || fail "$file" "each rule must have its own severity"
 
   [[ $name =~ ^[A-Z][A-Za-z0-9]*$ ]] || fail "$file" "alert name must be UpperCamelCase"
-  alert=$(jq -r '.alert // ""' <<<"$rule")
-  [[ $alert == "$name" ]] || fail "$file" "file name must match the alert, $alert"
   # Kubernetes names can't hold capitals, so NodeCPUHighUsage becomes node-cpu-high-usage.
   kebab=$(sed -E 's/([a-z0-9])([A-Z])/\1-\2/g; s/([A-Z])([A-Z][a-z])/\1-\2/g' <<<"$name" | tr '[:upper:]' '[:lower:]')
   [[ $(yq '.metadata.name' "$file") == "$kebab" ]] || fail "$file" "metadata.name must be $kebab"
 
   [[ $(yq '.spec.groups[0].name' "$file") =~ ^(infrastructure|services)$ ]] \
     || fail "$file" "group must be infrastructure or services"
-  severity=$(jq -r '.labels.severity // ""' <<<"$rule")
-  [[ $severity =~ ^(critical|warning|info)$ ]] || fail "$file" "severity must be critical, warning or info"
-
-  for annotation in summary description runbook_url; do
-    [[ -n $(jq -r --arg a "$annotation" '.annotations[$a] // ""' <<<"$rule") ]] \
-      || fail "$file" "missing the $annotation annotation"
-  done
-  [[ $(jq -r '.annotations.runbook_url // ""' <<<"$rule") == "$runbook_base/$name.md" ]] \
-    || fail "$file" "runbook_url must be $runbook_base/$name.md"
   [[ -f $runbooks/$name.md ]] || fail "$file" "no runbook at $runbooks/$name.md"
 
-  comment=$(yq '. | head_comment' "$file")
-  if [[ ${comment%%$'\n'*} =~ ^When\ .+,\ send\ an?\ ([a-z]+)\.$ ]]; then
-    [[ ${BASH_REMATCH[1]} == "$severity" ]] || fail "$file" "comment says ${BASH_REMATCH[1]}, but severity is $severity"
-    [[ $comment == *$'\n'* ]] || fail "$file" "comment must say why after its first line"
-  else
-    fail "$file" "must start with a comment: When <condition>, send a <severity>."
-  fi
+  for ((i = 0; i < rules; i++)); do
+    rule=$(yq -o=json ".spec.groups[0].rules[$i]" "$file")
+    alert=$(jq -r '.alert // ""' <<<"$rule")
+    [[ $alert == "$name" ]] || fail "$file" "file name must match the alert, $alert"
+    severity=$(jq -r '.labels.severity // ""' <<<"$rule")
+    [[ $severity =~ ^(critical|warning|info)$ ]] || fail "$file" "severity must be critical, warning or info"
+
+    for annotation in summary description runbook_url; do
+      [[ -n $(jq -r --arg a "$annotation" '.annotations[$a] // ""' <<<"$rule") ]] \
+        || fail "$file" "missing the $annotation annotation on its $severity rule"
+    done
+    [[ $(jq -r '.annotations.runbook_url // ""' <<<"$rule") == "$runbook_base/$name.md" ]] \
+      || fail "$file" "runbook_url must be $runbook_base/$name.md"
+
+    # One rule's comment tops the file; with several, each rule has its own above it.
+    if [[ $rules == 1 ]]; then
+      comment=$(yq '. | head_comment' "$file")
+    else
+      comment=$(yq ".spec.groups[0].rules[$i] | head_comment" "$file")
+    fi
+    if [[ ${comment%%$'\n'*} =~ ^When\ .+,\ send\ an?\ ([a-z]+)\.$ ]]; then
+      [[ ${BASH_REMATCH[1]} == "$severity" ]] || fail "$file" "comment says ${BASH_REMATCH[1]}, but severity is $severity"
+      [[ $comment == *$'\n'* ]] || fail "$file" "comment must say why after its first line"
+    else
+      fail "$file" "its $severity rule must start with a comment: When <condition>, send a <severity>."
+    fi
+  done
 
   # A file left out of the kustomization never deploys.
   [[ -f $alerts/kustomization.yaml && -n $(yq ".resources[] | select(. == \"$name.yaml\")" "$alerts/kustomization.yaml") ]] \
