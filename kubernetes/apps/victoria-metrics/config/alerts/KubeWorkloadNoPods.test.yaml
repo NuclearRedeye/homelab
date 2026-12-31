@@ -1,0 +1,147 @@
+tests:
+- interval: 1m
+  input_series:
+  # Two wanted, two pods throughout, so never fires.
+  - series: 'kube_deployment_spec_replicas{job="kube-state-metrics", namespace="web", deployment="healthy"}'
+    values: '2x20'
+  - series: 'kube_deployment_status_replicas{job="kube-state-metrics", namespace="web", deployment="healthy"}'
+    values: '2x20'
+  # No pods from 5 minutes, as when admission rejects them, so firing at 8.
+  - series: 'kube_deployment_spec_replicas{job="kube-state-metrics", namespace="web", deployment="down"}'
+    values: '2x20'
+  - series: 'kube_deployment_status_replicas{job="kube-state-metrics", namespace="web", deployment="down"}'
+    values: '2x4 0x15'
+  # One pod of two from 5 minutes, so never fires; the pod alerts cover it.
+  - series: 'kube_deployment_spec_replicas{job="kube-state-metrics", namespace="web", deployment="partial"}'
+    values: '2x20'
+  - series: 'kube_deployment_status_replicas{job="kube-state-metrics", namespace="web", deployment="partial"}'
+    values: '2x4 1x15'
+  # No pods for 2 minutes from 5, as when a replacement is slow to appear, so never fires.
+  - series: 'kube_deployment_spec_replicas{job="kube-state-metrics", namespace="web", deployment="replaced"}'
+    values: '1x20'
+  - series: 'kube_deployment_status_replicas{job="kube-state-metrics", namespace="web", deployment="replaced"}'
+    values: '1x4 0x1 1x15'
+  # Scaled to zero at 5, as when suspended, so never fires.
+  - series: 'kube_deployment_spec_replicas{job="kube-state-metrics", namespace="web", deployment="suspended"}'
+    values: '1x4 0x15'
+  - series: 'kube_deployment_status_replicas{job="kube-state-metrics", namespace="web", deployment="suspended"}'
+    values: '1x4 0x15'
+  # A StatefulSet with no pods from 5 minutes, so firing at 8.
+  - series: 'kube_statefulset_replicas{job="kube-state-metrics", namespace="db", statefulset="down"}'
+    values: '1x20'
+  - series: 'kube_statefulset_status_replicas{job="kube-state-metrics", namespace="db", statefulset="down"}'
+    values: '1x4 0x15'
+  # A StatefulSet scaled to zero, so never fires.
+  - series: 'kube_statefulset_replicas{job="kube-state-metrics", namespace="db", statefulset="suspended"}'
+    values: '0x20'
+  - series: 'kube_statefulset_status_replicas{job="kube-state-metrics", namespace="db", statefulset="suspended"}'
+    values: '0x20'
+  # A DaemonSet with no pods from 5 minutes, so firing at 8.
+  - series: 'kube_daemonset_status_desired_number_scheduled{job="kube-state-metrics", namespace="edge", daemonset="down"}'
+    values: '3x20'
+  - series: 'kube_daemonset_status_current_number_scheduled{job="kube-state-metrics", namespace="edge", daemonset="down"}'
+    values: '3x4 0x15'
+  # A DaemonSet no node should run, so never fires.
+  - series: 'kube_daemonset_status_desired_number_scheduled{job="kube-state-metrics", namespace="edge", daemonset="unwanted"}'
+    values: '0x20'
+  - series: 'kube_daemonset_status_current_number_scheduled{job="kube-state-metrics", namespace="edge", daemonset="unwanted"}'
+    values: '0x20'
+  # No pods from 5 minutes, back at 10, so firing at 8 and resolved by 11.
+  - series: 'kube_deployment_spec_replicas{job="kube-state-metrics", namespace="web", deployment="back"}'
+    values: '1x20'
+  - series: 'kube_deployment_status_replicas{job="kube-state-metrics", namespace="web", deployment="back"}'
+    values: '1x4 0x4 1x10'
+  # No pods from 5 minutes; kube-state-metrics moves at 6, so it should still fire at 8.
+  - series: 'kube_deployment_spec_replicas{job="kube-state-metrics", instance="old", namespace="web", deployment="moved"}'
+    values: '1x6'
+  - series: 'kube_deployment_status_replicas{job="kube-state-metrics", instance="old", namespace="web", deployment="moved"}'
+    values: '1x4 0x2'
+  - series: 'kube_deployment_spec_replicas{job="kube-state-metrics", instance="new", namespace="web", deployment="moved"}'
+    values: '_x6 1x13'
+  - series: 'kube_deployment_status_replicas{job="kube-state-metrics", instance="new", namespace="web", deployment="moved"}'
+    values: '_x6 0x13'
+  alert_rule_test:
+  - eval_time: 7m
+    groupname: services
+    alertname: KubeWorkloadNoPods
+    exp_alerts: []
+  - eval_time: 9m
+    groupname: services
+    alertname: KubeWorkloadNoPods
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: web
+        deployment: down
+      exp_annotations:
+        summary: A workload has no pods.
+        description: "web/down wants pods but has had none for 3 minutes, so its service is down; check its events for why none are created."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeWorkloadNoPods.md
+    - exp_labels:
+        severity: warning
+        namespace: db
+        statefulset: down
+      exp_annotations:
+        summary: A workload has no pods.
+        description: "db/down wants pods but has had none for 3 minutes, so its service is down; check its events for why none are created."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeWorkloadNoPods.md
+    - exp_labels:
+        severity: warning
+        namespace: edge
+        daemonset: down
+      exp_annotations:
+        summary: A workload has no pods.
+        description: "edge/down wants pods but has had none for 3 minutes, so its service is down; check its events for why none are created."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeWorkloadNoPods.md
+    - exp_labels:
+        severity: warning
+        namespace: web
+        deployment: moved
+      exp_annotations:
+        summary: A workload has no pods.
+        description: "web/moved wants pods but has had none for 3 minutes, so its service is down; check its events for why none are created."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeWorkloadNoPods.md
+    - exp_labels:
+        severity: warning
+        namespace: web
+        deployment: back
+      exp_annotations:
+        summary: A workload has no pods.
+        description: "web/back wants pods but has had none for 3 minutes, so its service is down; check its events for why none are created."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeWorkloadNoPods.md
+  - eval_time: 11m
+    groupname: services
+    alertname: KubeWorkloadNoPods
+    exp_alerts:
+    - exp_labels:
+        severity: warning
+        namespace: web
+        deployment: down
+      exp_annotations:
+        summary: A workload has no pods.
+        description: "web/down wants pods but has had none for 3 minutes, so its service is down; check its events for why none are created."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeWorkloadNoPods.md
+    - exp_labels:
+        severity: warning
+        namespace: db
+        statefulset: down
+      exp_annotations:
+        summary: A workload has no pods.
+        description: "db/down wants pods but has had none for 3 minutes, so its service is down; check its events for why none are created."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeWorkloadNoPods.md
+    - exp_labels:
+        severity: warning
+        namespace: edge
+        daemonset: down
+      exp_annotations:
+        summary: A workload has no pods.
+        description: "edge/down wants pods but has had none for 3 minutes, so its service is down; check its events for why none are created."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeWorkloadNoPods.md
+    - exp_labels:
+        severity: warning
+        namespace: web
+        deployment: moved
+      exp_annotations:
+        summary: A workload has no pods.
+        description: "web/moved wants pods but has had none for 3 minutes, so its service is down; check its events for why none are created."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeWorkloadNoPods.md

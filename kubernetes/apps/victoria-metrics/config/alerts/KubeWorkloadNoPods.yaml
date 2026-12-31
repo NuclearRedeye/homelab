@@ -1,0 +1,42 @@
+# When a Deployment, StatefulSet or DaemonSet that wants pods has none at all for 3 minutes, send a warning.
+# A warning, like KubePodNotReady; anything urgent raises its own critical.
+# Only no pods at all, as when admission rejects them, which no pod alert can see. Pods that exist but fail,
+# or sit on a dead node, are left to the pod and node alerts, so one failure is one alert (#451).
+# 3 minutes, so it's sent within 5 (#437 P9); a replaced pod exists again within seconds.
+# Scaled to zero, as when suspended, wants none, so never fires.
+# max by merges the old and new series while kube-state-metrics moves.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: kube-workload-no-pods
+  namespace: victoria-metrics
+spec:
+  groups:
+  - name: services
+    rules:
+    - alert: KubeWorkloadNoPods
+      expr: |
+        (
+          max by (namespace, deployment) (kube_deployment_spec_replicas{job="kube-state-metrics"}) > 0
+          and on (namespace, deployment)
+          max by (namespace, deployment) (kube_deployment_status_replicas{job="kube-state-metrics"}) == 0
+        )
+        or
+        (
+          max by (namespace, statefulset) (kube_statefulset_replicas{job="kube-state-metrics"}) > 0
+          and on (namespace, statefulset)
+          max by (namespace, statefulset) (kube_statefulset_status_replicas{job="kube-state-metrics"}) == 0
+        )
+        or
+        (
+          max by (namespace, daemonset) (kube_daemonset_status_desired_number_scheduled{job="kube-state-metrics"}) > 0
+          and on (namespace, daemonset)
+          max by (namespace, daemonset) (kube_daemonset_status_current_number_scheduled{job="kube-state-metrics"}) == 0
+        )
+      for: 3m
+      labels:
+        severity: warning
+      annotations:
+        summary: A workload has no pods.
+        description: "{{ $labels.namespace }}/{{ $labels.deployment }}{{ $labels.statefulset }}{{ $labels.daemonset }} wants pods but has had none for 3 minutes, so its service is down; check its events for why none are created."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubeWorkloadNoPods.md

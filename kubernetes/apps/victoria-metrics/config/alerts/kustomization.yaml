@@ -7,6 +7,7 @@ resources:
 - KubeNodeNotReady.yaml
 - KubePodCrashLooping.yaml
 - KubePodNotReady.yaml
+- KubeWorkloadNoPods.yaml
 - LinstorReplicaNotUpToDate.yaml
 - LinstorStoragePoolAtCapacity.yaml
 - PushoverDeliveryFailed.yaml
