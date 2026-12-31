@@ -43,4 +43,6 @@ Activate the dev shell first. `nix develop`. Take `<namespace>` from the alert.
    - **Bad upgrade or change:** revert its commit and push, using `git revert <commit>`. Flux rolls the service back.
    - **Admission refuses the pod:** fix the pod spec, such as its `securityContext`, or add what it's missing.
 
-3. Check it's fixed: `kubectl -n <namespace> get pods` should list the workload's pods again. The alert resolves at the next evaluation, and a resolved notice follows. If the pods then fail to become ready, `KubePodNotReady` takes over.
+3. If the fix was outside the pod spec, such as a quota or a webhook, the controller may wait up to 16 minutes before retrying. Run `kubectl -n <namespace> rollout restart deployment/<name>` (or `statefulset/`, `daemonset/`) to make it retry now.
+
+4. Check it's fixed: `kubectl -n <namespace> get pods` should list the workload's pods again. The alert resolves at the next evaluation, and a resolved notice follows. If the pods then fail to become ready, `KubePodNotReady` takes over.
