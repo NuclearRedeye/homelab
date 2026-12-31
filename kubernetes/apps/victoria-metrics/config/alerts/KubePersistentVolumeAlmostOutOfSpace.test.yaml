@@ -98,6 +98,7 @@ tests:
         severity: warning
         namespace: apps
         persistentvolumeclaim: low
+        subject: apps/low
       exp_annotations:
         summary: A volume is almost out of space.
         description: "Volume apps/low has 14% free; free space or grow the claim."
@@ -106,6 +107,7 @@ tests:
         severity: warning
         namespace: apps
         persistentvolumeclaim: lower
+        subject: apps/lower
       exp_annotations:
         summary: A volume is almost out of space.
         description: "Volume apps/lower has 6% free; free space or grow the claim."
@@ -114,6 +116,7 @@ tests:
         severity: warning
         namespace: apps
         persistentvolumeclaim: edge-critical
+        subject: apps/edge-critical
       exp_annotations:
         summary: A volume is almost out of space.
         description: "Volume apps/edge-critical has 5% free; free space or grow the claim."
@@ -122,6 +125,7 @@ tests:
         severity: warning
         namespace: apps
         persistentvolumeclaim: full
+        subject: apps/full
       exp_annotations:
         summary: A volume is almost out of space.
         description: "Volume apps/full has 4% free; free space or grow the claim."
@@ -130,6 +134,7 @@ tests:
         severity: critical
         namespace: apps
         persistentvolumeclaim: full
+        subject: apps/full
       exp_annotations:
         summary: A volume is about to run out of space.
         description: "Volume apps/full has 4% free; free space or grow the claim now."

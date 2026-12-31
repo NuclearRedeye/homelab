@@ -35,6 +35,7 @@ spec:
       for: 1h
       labels:
         severity: warning
+        subject: "{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }}"
       annotations:
         summary: A volume is filling up.
         description: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has {{ $value | humanizePercentage }} free and will fill within 3 days; find what is writing."
@@ -62,6 +63,7 @@ spec:
       for: 1h
       labels:
         severity: critical
+        subject: "{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }}"
       annotations:
         summary: A volume will fill within a day.
         description: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has {{ $value | humanizePercentage }} free and will fill within a day; find what is writing now."
