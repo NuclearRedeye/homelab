@@ -82,6 +82,23 @@ jobs:
           shellcheck=$shellcheck
           EOF
 
+  # The only job that evaluates the darwin dev shell; it reads the same files as the host builds.
+  flake-check:
+    needs: changes
+    if: needs.changes.outputs.hosts == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Check flake outputs
+        # Evaluates other systems' outputs without building them.
+        run: nix flake check --all-systems
+
   hosts:
     needs: changes
     if: needs.changes.outputs.hosts == 'true'
@@ -101,9 +118,6 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
-
-      - name: Check flake outputs
-        run: nix flake check
 
       # Proves the config evaluates and every package resolves. Does not
       # exercise container images, which are just strings in compose files.
@@ -195,7 +209,7 @@ jobs:
   # The only required check. A skipped job reports success; a skipped gate would too, hence always().
   gate:
     if: always()
-    needs: [changes, hosts, kubernetes, shellcheck, renovate-config]
+    needs: [changes, flake-check, hosts, kubernetes, shellcheck, renovate-config]
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every job succeeded or was skipped
