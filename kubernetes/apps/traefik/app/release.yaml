@@ -49,6 +49,9 @@ spec:
         # Paths with these encoded get a 400, so Authelia and the app can't read them differently.
         # Not needed on web, which only redirects here.
         http:
+          # Every HTTPS route gets the 502–504 page; if this Middleware is missing, Traefik builds no websecure routers.
+          middlewares:
+          - fallback-pages_errors@kubernetescrd
           encodedCharacters:
             allowEncodedSlash: false
             allowEncodedBackSlash: false
