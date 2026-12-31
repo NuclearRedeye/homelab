@@ -1,7 +1,7 @@
-# Read-only claims can't fill, and a claim labelled excluded_from_alerts opts out, as upstream.
+# ReadOnlyMany claims can't fill, and a claim labelled excluded_from_alerts opts out, as upstream.
 # Grouped by namespace and claim, as kubelet's series name the node, which changes when the volume moves.
 # 5 minutes rides out a short burst, such as a database merging its files.
-# TODO: Inodes aren't checked (#311), but VictoriaLogs uses them about as fast as space; add a rule if one fills by inodes.
+# TODO(#311): No inode rule, and #332 drops upstream's; VictoriaLogs uses inodes about as fast as space, so add one if it fills by inodes.
 apiVersion: operator.victoriametrics.com/v1beta1
 kind: VMRule
 metadata:

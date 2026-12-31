@@ -2,7 +2,7 @@
 
 ## Meaning
 
-A volume's filesystem has had under 15% free (warning) or under 5% free (critical) for 5 minutes. The alert's `namespace` and `persistentvolumeclaim` labels say which claim. Read-only claims and claims labelled `excluded_from_alerts: "true"` are skipped. Rule: [KubePersistentVolumeAlmostOutOfSpace.yaml](../../../kubernetes/apps/victoria-metrics/config/alerts/KubePersistentVolumeAlmostOutOfSpace.yaml).
+A volume's filesystem has had under 15% free (warning) or under 5% free (critical) for 5 minutes. The alert's `namespace` and `persistentvolumeclaim` labels say which claim. Claims with the `ReadOnlyMany` access mode and claims labelled `excluded_from_alerts: "true"` are skipped. Rule: [KubePersistentVolumeAlmostOutOfSpace.yaml](../../../kubernetes/apps/victoria-metrics/config/alerts/KubePersistentVolumeAlmostOutOfSpace.yaml).
 
 ## Impact
 
@@ -48,12 +48,17 @@ Activate the dev shell first. `nix develop`. Define the `lin` helper from the [r
 
    1. Check the thin pool has room using `lin storage-pool list`; see [LinstorStoragePoolAtCapacity](LinstorStoragePoolAtCapacity.md).
    2. Raise the claim's size in its manifest or values under `kubernetes/apps/<app>`, commit and push. Claims can't shrink, so grow in modest steps.
-   3. `flux reconcile kustomization <kustomization> --with-source`, then `kubectl -n <namespace> get pvc <claim>` shows the new capacity once the filesystem has grown.
+   3. Find `<kustomization>`, the Flux Kustomization whose path is `kubernetes/apps/<app>/...`, using `flux get kustomizations -A`. Run `flux reconcile kustomization <kustomization> --with-source`, then `kubectl -n <namespace> get pvc <claim>` shows the new capacity once the filesystem has grown.
 
 2. **Too much kept:** lower the service's retention or delete old data through the service itself.
 
 3. **Something new is writing:** stop it first, such as a debug log level or a runaway import, then clean up.
 
-4. **Fine to fill:** a cache that cleans up after itself can be labelled `excluded_from_alerts: "true"` on its claim; say why in a comment beside the label.
+4. **Fine to fill:** a cache that cleans up after itself can opt out with the label `excluded_from_alerts: "true"` on its claim. Say why in a comment beside the label.
+
+   - **A claim in a manifest:** add the label there, commit and push.
+   - **A claim from a StatefulSet or chart:** template labels only reach new claims, so also label the existing one using `kubectl -n <namespace> label pvc <claim> excluded_from_alerts=true`.
+
+   The alert resolves at the next evaluation once kube-state-metrics sees the label.
 
 5. Check it's fixed: the claim has over 15% free, and the alert resolves within a few minutes.
