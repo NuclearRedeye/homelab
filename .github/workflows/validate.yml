@@ -102,8 +102,6 @@ jobs:
   hosts:
     needs: changes
     if: needs.changes.outputs.hosts == 'true'
-    # Bare host names read better than the default "hosts (<host>)" in the checks list.
-    name: ${{ matrix.host }}
     runs-on: ubuntu-latest
     strategy:
       # Let every host finish, so one broken host doesn't hide the state of the others.
