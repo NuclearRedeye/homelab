@@ -1,0 +1,57 @@
+# Read-only claims can't fill, and a claim labelled excluded_from_alerts opts out, as upstream.
+# Grouped by namespace and claim, as kubelet's series name the node, which changes when the volume moves.
+# 5 minutes rides out a short burst, such as a database merging its files.
+# TODO: Inodes aren't checked (#311), but VictoriaLogs uses them about as fast as space; add a rule if one fills by inodes.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: kube-persistent-volume-almost-out-of-space
+  namespace: victoria-metrics
+spec:
+  groups:
+  - name: services
+    rules:
+    # When a volume has under 15% free for 5 minutes, send a warning.
+    # A full volume can corrupt the database on it, but 15% leaves days to free space or grow the claim.
+    # A warning, as it can wait for the morning; the critical takes over if it gets close.
+    - alert: KubePersistentVolumeAlmostOutOfSpace
+      expr: |
+        min by (namespace, persistentvolumeclaim) (
+          kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics"}
+            / kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics"}
+        ) < 0.15
+        and on (namespace, persistentvolumeclaim)
+          max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics"}) > 0
+        unless on (namespace, persistentvolumeclaim)
+          kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", access_mode="ReadOnlyMany"} == 1
+        unless on (namespace, persistentvolumeclaim)
+          kube_persistentvolumeclaim_labels{job="kube-state-metrics", label_excluded_from_alerts="true"} == 1
+      for: 5m
+      labels:
+        severity: warning
+      annotations:
+        summary: A volume is almost out of space.
+        description: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has {{ $value | humanizePercentage }} free; free space or grow the claim."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePersistentVolumeAlmostOutOfSpace.md
+    # When a volume has under 5% free for 5 minutes, send a critical.
+    # A full volume can corrupt the database on it, and 5% can go in hours, so it needs me now.
+    # Alertmanager mutes the warning for the same claim while this fires.
+    - alert: KubePersistentVolumeAlmostOutOfSpace
+      expr: |
+        min by (namespace, persistentvolumeclaim) (
+          kubelet_volume_stats_available_bytes{job="kubelet", metrics_path="/metrics"}
+            / kubelet_volume_stats_capacity_bytes{job="kubelet", metrics_path="/metrics"}
+        ) < 0.05
+        and on (namespace, persistentvolumeclaim)
+          max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job="kubelet", metrics_path="/metrics"}) > 0
+        unless on (namespace, persistentvolumeclaim)
+          kube_persistentvolumeclaim_access_mode{job="kube-state-metrics", access_mode="ReadOnlyMany"} == 1
+        unless on (namespace, persistentvolumeclaim)
+          kube_persistentvolumeclaim_labels{job="kube-state-metrics", label_excluded_from_alerts="true"} == 1
+      for: 5m
+      labels:
+        severity: critical
+      annotations:
+        summary: A volume is about to run out of space.
+        description: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has {{ $value | humanizePercentage }} free; free space or grow the claim now."
+        runbook_url: https://github.com/NuclearRedeye/homelab/blob/main/docs/runbooks/alerts/KubePersistentVolumeAlmostOutOfSpace.md
