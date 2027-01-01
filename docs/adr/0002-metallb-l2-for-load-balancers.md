@@ -10,7 +10,7 @@ status: accepted
 
 - **k3s ServiceLB:** rejected, as it opens ports on each node's own address, so a hostname must point at specific nodes.
 - **kube-vip for Services:** rejected, as it also needs kube-vip-cloud-provider.
-- **MetalLB BGP mode:** rejected for now, as the pool would need its own subnet routed through the router, configured outside Git. Under investigation in #110.
+- **MetalLB BGP mode:** rejected for now, as the pool would need its own subnet routed through the router, configured outside Git. Investigated in #110 and kept rejected; its closing comment says when to revisit.
 
 ## Consequences
 
