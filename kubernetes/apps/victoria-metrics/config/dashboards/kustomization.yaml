@@ -12,3 +12,6 @@ configMapGenerator:
 - name: dashboard-hosts
   files:
   - hosts.json
+- name: dashboard-superhub
+  files:
+  - superhub.json
