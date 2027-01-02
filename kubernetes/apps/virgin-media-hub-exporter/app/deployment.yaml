@@ -23,10 +23,12 @@ spec:
           type: RuntimeDefault
       containers:
       - name: exporter
-        image: ghcr.io/nuclearredeye/virgin-media-hub-exporter:main@sha256:5a6ca898027e9b560eb36e4843a13218bc685ae28862571ec8a7970b3c173e93
-        # The network policy allows only this address.
+        image: ghcr.io/nuclearredeye/virgin-media-hub-exporter:main@sha256:56a041139bc51b8a97db44e334210e42216af7dece139e56828076a445e954bd
+        # The network policy allows only these addresses.
         args:
         - -hub-url=http://${HUB_IP}
+        - -syslog-address=vlsingle-victoria-metrics.victoria-metrics.svc:5514
+        - -syslog-hostname=superhub
         ports:
         - name: http
           containerPort: 10069

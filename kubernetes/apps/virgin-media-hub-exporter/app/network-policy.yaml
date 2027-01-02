@@ -1,4 +1,5 @@
-# Only vmagent may ask, and it may only reach the hub's web server.
+# Only vmagent may ask, and it may only reach the hub's web server, VictoriaLogs'
+# syslog and DNS.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -24,3 +25,26 @@ spec:
         cidr: ${HUB_IP}/32
     ports:
     - port: 80
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: victoria-metrics
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: vlsingle
+          app.kubernetes.io/instance: victoria-metrics
+    ports:
+    - port: 5514
+      protocol: TCP
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    ports:
+    - port: 53
+      protocol: UDP
+    - port: 53
+      protocol: TCP
