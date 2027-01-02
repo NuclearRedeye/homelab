@@ -114,8 +114,11 @@ spec:
         retentionMaxDiskSpaceUsageBytes: 15GiB
         useStrictSecurity: true
         # The router's syslog (RFC 3164); the LAN reaches it through config/syslog.yaml.
+        # TCP is in-cluster only, for the Superhub's events (RFC 5424).
         syslogSpec:
           udpListeners:
+          - listenPort: 5514
+          tcpListeners:
           - listenPort: 5514
         storage:
           storageClassName: linstor-replicated
