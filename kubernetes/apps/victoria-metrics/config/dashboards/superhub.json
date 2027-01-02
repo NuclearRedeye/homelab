@@ -23,8 +23,8 @@
     {
       "id": 1,
       "type": "stat",
-      "title": "Reachable",
-      "description": "Whether the exporter could read the hub's status page at the last scrape.",
+      "title": "Status",
+      "description": "Online: registered with the network (provisioning state 6 or more) and allowed to pass traffic. Offline: the hub answers but isn't. Unreachable: the exporter couldn't read the hub's status page.",
       "datasource": {
         "type": "prometheus",
         "uid": "VictoriaMetrics"
@@ -32,7 +32,7 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 3,
+        "w": 4,
         "h": 4
       },
       "targets": [
@@ -41,7 +41,7 @@
             "type": "prometheus",
             "uid": "VictoriaMetrics"
           },
-          "expr": "max(up{job=\"vmhub\"})",
+          "expr": "max(up{job=\"vmhub\"}) * (1 + ((max(vmhub_provisioning_state{job=\"vmhub\"}) >= bool 6) * max(vmhub_network_access{job=\"vmhub\"}) or vector(0)))",
           "refId": "A"
         }
       ],
@@ -61,12 +61,16 @@
             {
               "type": "value",
               "options": {
-                "1": {
-                  "text": "Yes",
+                "2": {
+                  "text": "Online",
                   "color": "green"
                 },
+                "1": {
+                  "text": "Offline",
+                  "color": "red"
+                },
                 "0": {
-                  "text": "No",
+                  "text": "Unreachable",
                   "color": "red"
                 }
               }
@@ -88,91 +92,24 @@
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "auto",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 32
+        }
       }
     },
     {
       "id": 2,
       "type": "stat",
-      "title": "Online",
-      "description": "Registered with the network (provisioning state 6 or more) and allowed to pass traffic.",
+      "title": "Uptime",
+      "description": "Estimated: the time since the hub was last unreachable for 3 minutes or offline, as it is while it reboots; other outages count too. The hub doesn't report its uptime without the admin login.",
       "datasource": {
         "type": "prometheus",
         "uid": "VictoriaMetrics"
       },
       "gridPos": {
-        "x": 3,
-        "y": 0,
-        "w": 3,
-        "h": 4
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "VictoriaMetrics"
-          },
-          "expr": "(max(vmhub_provisioning_state{job=\"vmhub\"}) >= bool 6) * max(vmhub_network_access{job=\"vmhub\"})",
-          "refId": "A"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "text",
-                "value": null
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "1": {
-                  "text": "Yes",
-                  "color": "green"
-                },
-                "0": {
-                  "text": "No",
-                  "color": "red"
-                }
-              }
-            }
-          ],
-          "noValue": "Unknown"
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value",
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto"
-      }
-    },
-    {
-      "id": 3,
-      "type": "stat",
-      "title": "Uptime (estimated)",
-      "description": "Time since the hub was last unreachable for 3 minutes or offline, as it is while it reboots; other outages count too. The hub doesn't report its uptime without the admin login.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "VictoriaMetrics"
-      },
-      "gridPos": {
-        "x": 6,
+        "x": 4,
         "y": 0,
         "w": 4,
         "h": 4
@@ -206,7 +143,7 @@
               "type": "value",
               "options": {
                 "-1": {
-                  "text": "No outage in range"
+                  "text": "No outage"
                 }
               }
             }
@@ -227,22 +164,26 @@
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "auto",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 32
+        }
       }
     },
     {
-      "id": 4,
+      "id": 3,
       "type": "stat",
-      "title": "Downstream channels",
-      "description": "Channels locked, and channels not locked.",
+      "title": "Channels",
+      "description": "Downstream channels locked and not locked, and upstream channels in use; the hub doesn't report an upstream lock state.",
       "datasource": {
         "type": "prometheus",
         "uid": "VictoriaMetrics"
       },
       "gridPos": {
-        "x": 10,
+        "x": 8,
         "y": 0,
-        "w": 4,
+        "w": 7,
         "h": 4
       },
       "targets": [
@@ -253,7 +194,7 @@
           },
           "expr": "sum(vmhub_downstream_locked{job=\"vmhub\"})",
           "refId": "A",
-          "legendFormat": "Locked"
+          "legendFormat": "Down locked"
         },
         {
           "datasource": {
@@ -262,7 +203,16 @@
           },
           "expr": "sum(1 - vmhub_downstream_locked{job=\"vmhub\"})",
           "refId": "B",
-          "legendFormat": "Unlocked"
+          "legendFormat": "Down unlocked"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "VictoriaMetrics"
+          },
+          "expr": "count(vmhub_upstream_power_dbmv{job=\"vmhub\"})",
+          "refId": "C",
+          "legendFormat": "Up"
         }
       ],
       "fieldConfig": {
@@ -272,12 +222,8 @@
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "text",
                 "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
               }
             ]
           },
@@ -287,14 +233,23 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Locked"
+              "options": "Down unlocked"
             },
             "properties": [
               {
-                "id": "color",
+                "id": "thresholds",
                 "value": {
-                  "mode": "fixed",
-                  "fixedColor": "text"
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
                 }
               }
             ]
@@ -313,68 +268,15 @@
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "auto",
-        "orientation": "auto"
-      }
-    },
-    {
-      "id": 5,
-      "type": "stat",
-      "title": "Upstream channels",
-      "description": "Channels in use; the hub doesn't report an upstream lock state.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "VictoriaMetrics"
-      },
-      "gridPos": {
-        "x": 14,
-        "y": 0,
-        "w": 3,
-        "h": 4
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "VictoriaMetrics"
-          },
-          "expr": "count(vmhub_upstream_power_dbmv{job=\"vmhub\"})",
-          "refId": "A",
-          "legendFormat": "Channels"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 32
         }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "text",
-                "value": null
-              }
-            ]
-          },
-          "mappings": []
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value",
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto",
-        "orientation": "auto"
       }
     },
     {
-      "id": 6,
+      "id": 4,
       "type": "stat",
       "title": "DOCSIS",
       "description": "The DOCSIS version and the primary downstream channel's type.",
@@ -383,7 +285,7 @@
         "uid": "VictoriaMetrics"
       },
       "gridPos": {
-        "x": 17,
+        "x": 15,
         "y": 0,
         "w": 3,
         "h": 4
@@ -427,11 +329,15 @@
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "auto",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 32
+        }
       }
     },
     {
-      "id": 7,
+      "id": 5,
       "type": "stat",
       "title": "Plan speeds",
       "description": "The broadband plan's maximum rates, from the hub's service flows.",
@@ -440,9 +346,9 @@
         "uid": "VictoriaMetrics"
       },
       "gridPos": {
-        "x": 20,
+        "x": 18,
         "y": 0,
-        "w": 4,
+        "w": 6,
         "h": 4
       },
       "targets": [
@@ -493,11 +399,15 @@
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "auto",
-        "orientation": "auto"
+        "orientation": "auto",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 32
+        }
       }
     },
     {
-      "id": 8,
+      "id": 6,
       "type": "state-timeline",
       "title": "Line",
       "description": "Gaps mean the hub couldn't be read. Downstream channels appear only if they lost lock within the range.",
@@ -617,7 +527,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 7,
       "type": "row",
       "title": "Downstream",
       "collapsed": false,
@@ -630,7 +540,7 @@
       "panels": []
     },
     {
-      "id": 10,
+      "id": 8,
       "type": "timeseries",
       "title": "Power",
       "description": "Per channel. Bands are a guide from commonly quoted ranges, not Virgin Media's figures.",
@@ -709,7 +619,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 9,
       "type": "timeseries",
       "title": "RxMER",
       "description": "Receive modulation error ratio per channel; for SC-QAM channels the hub reports the same value as SNR. Bands are a guide from commonly quoted ranges.",
@@ -780,7 +690,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 10,
       "type": "timeseries",
       "title": "Uncorrected errors",
       "description": "Codewords the hub couldn't correct: data lost on the line. Only channels with errors are drawn.",
@@ -833,7 +743,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 11,
       "type": "timeseries",
       "title": "Corrected errors",
       "description": "Codewords the hub corrected; some are normal. Only channels with errors are drawn.",
@@ -885,7 +795,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 12,
       "type": "row",
       "title": "Upstream",
       "collapsed": false,
@@ -898,7 +808,7 @@
       "panels": []
     },
     {
-      "id": 15,
+      "id": 13,
       "type": "timeseries",
       "title": "Power",
       "description": "Per channel. Bands are a guide from commonly quoted ranges; high power means the hub is shouting to be heard.",
@@ -973,7 +883,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 14,
       "type": "timeseries",
       "title": "T3 and T4 timeouts",
       "description": "Timeouts per hour, per channel: T3 is a missed ranging reply, T4 a lost maintenance opportunity and usually a re-registration. Empty means none.",
@@ -1036,7 +946,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 15,
       "type": "row",
       "title": "Channels now",
       "collapsed": false,
@@ -1049,7 +959,7 @@
       "panels": []
     },
     {
-      "id": 18,
+      "id": 16,
       "type": "table",
       "title": "Channels",
       "description": "The latest reading of each channel. Errors and timeouts are totals over the time range.",
@@ -1436,7 +1346,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 17,
       "type": "row",
       "title": "Events",
       "collapsed": false,
@@ -1449,7 +1359,7 @@
       "panels": []
     },
     {
-      "id": 20,
+      "id": 18,
       "type": "timeseries",
       "title": "Events by severity",
       "description": "The hub's event log entries per interval, by syslog level.",
@@ -1509,7 +1419,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 19,
       "type": "logs",
       "title": "Event log",
       "description": "The hub's 100 most recent events from the last 30 days, whatever the time range, with the hub's own times. Events from before the exporter last started aren't collected.",
@@ -1547,7 +1457,7 @@
       }
     },
     {
-      "id": 25,
+      "id": 23,
       "type": "row",
       "title": "Exporter",
       "collapsed": true,
@@ -1559,7 +1469,7 @@
       },
       "panels": [
         {
-          "id": 23,
+          "id": 21,
           "type": "timeseries",
           "title": "Scrape time",
           "description": "How long each scrape of the hub took; the scrape times out at 15s.",
@@ -1611,7 +1521,7 @@
           }
         },
         {
-          "id": 24,
+          "id": 22,
           "type": "timeseries",
           "title": "Scrape errors",
           "description": "Failed scrapes per hour, by reason. Empty means none.",
@@ -1665,7 +1575,7 @@
           }
         },
         {
-          "id": 22,
+          "id": 20,
           "type": "timeseries",
           "title": "Event forwarding",
           "description": "Events sent per hour, and anything that went wrong: failed sends, dropped events and reads that didn't overlap the last, per hour; and, on the right axis, entries skipped in the last read.",
