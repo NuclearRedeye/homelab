@@ -22,9 +22,9 @@ The telemetry system shall provide a hosts dashboard, for one host or all of the
 - Verify: pick one host and then all; every panel shows data, or shows clearly that there's none.
 - Status: proposed
 
-## DSH-005 Devices dashboard
-The telemetry system shall provide a devices dashboard, for one device or all of them, showing resource use, hardware health and logs.
-- Verify: pick one device and then all; every panel shows data, or shows clearly that there's none.
+## DSH-005 Devices dashboards
+The telemetry system shall provide devices dashboards, shared between devices that report the same things and separate for a device that reports little in common with the others. Each shows its devices' resource use, hardware health, state and logs, as far as they report them.
+- Verify: open each devices dashboard for each of its devices, and for all of them where it covers more than one; every panel shows data, or shows clearly that there's none.
 - Status: proposed
 
 ## DSH-006 Cluster dashboard
